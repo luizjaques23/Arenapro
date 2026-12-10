@@ -154,6 +154,7 @@ export interface Tournament {
   createdAt: number;
   updatedAt: number;
   finishedAt?: number;
+  importedAt?: number;
   championId?: string;
   runnerUpId?: string;
   thirdPlaceId?: string;

@@ -9,11 +9,14 @@ import {
 } from './liveSync';
 import {
   HISTORY_EXPIRATION_MS,
+  isTournamentExpired,
   loadDeletedTournamentIds,
   loadTournaments,
   markTournamentDeleted,
+  parseImportedTournament,
   pruneExpiredTournaments,
   saveTournaments,
+  TOURNAMENT_EXPIRATION_MS,
 } from './storage';
 
 describe('liveSync (Zero Database Realtime Sync)', () => {
@@ -93,18 +96,22 @@ describe('liveSync (Zero Database Realtime Sync)', () => {
     expect(url).toContain('#d=');
   });
 
-  it('automatically removes tournaments older than 24 hours from history', () => {
+  it('automatically removes finished tournaments older than 24 hours', () => {
     const now = 1_700_000_000_000;
     const recent: Tournament = {
       ...dummyTournament,
       id: 'recent-1',
       status: 'finished',
+      createdAt: now - (HISTORY_EXPIRATION_MS - 60_000),
+      updatedAt: now - (HISTORY_EXPIRATION_MS - 60_000),
       finishedAt: now - (HISTORY_EXPIRATION_MS - 60_000),
     };
     const expired: Tournament = {
       ...dummyTournament,
       id: 'expired-1',
       status: 'finished',
+      createdAt: now - HISTORY_EXPIRATION_MS - 1,
+      updatedAt: now - HISTORY_EXPIRATION_MS - 1,
       finishedAt: now - HISTORY_EXPIRATION_MS - 1,
     };
 
@@ -113,26 +120,53 @@ describe('liveSync (Zero Database Realtime Sync)', () => {
     expect(result.removedIds).toEqual(['expired-1']);
   });
 
-  it('keeps active (setup and in_progress) tournaments even after 24 hours', () => {
+  it('automatically removes setup and in_progress tournaments after 24 hours from creation', () => {
     const now = 1_700_000_000_000;
+    const freshInProgress: Tournament = {
+      ...dummyTournament,
+      id: 'progress-fresh',
+      status: 'in_progress',
+      createdAt: now - (TOURNAMENT_EXPIRATION_MS - 60_000),
+      updatedAt: now - 5_000,
+    };
     const oldSetup: Tournament = {
       ...dummyTournament,
       id: 'setup-old',
       status: 'setup',
-      createdAt: now - HISTORY_EXPIRATION_MS * 3,
-      updatedAt: now - HISTORY_EXPIRATION_MS * 3,
+      createdAt: now - TOURNAMENT_EXPIRATION_MS - 1,
+      updatedAt: now - 10_000,
     };
     const oldInProgress: Tournament = {
       ...dummyTournament,
       id: 'progress-old',
       status: 'in_progress',
-      createdAt: now - HISTORY_EXPIRATION_MS * 2,
-      updatedAt: now - HISTORY_EXPIRATION_MS * 2,
+      createdAt: now - TOURNAMENT_EXPIRATION_MS * 2,
+      updatedAt: now - 10_000,
     };
 
-    const result = pruneExpiredTournaments([oldSetup, oldInProgress], now);
-    expect(result.active.map((t) => t.id)).toEqual(['setup-old', 'progress-old']);
-    expect(result.removedIds).toEqual([]);
+    const result = pruneExpiredTournaments(
+      [freshInProgress, oldSetup, oldInProgress],
+      now,
+    );
+    expect(result.active.map((t) => t.id)).toEqual(['progress-fresh']);
+    expect(result.removedIds).toEqual(['setup-old', 'progress-old']);
+  });
+
+  it('gives imported backups a fresh 24-hour window from import time', () => {
+    const oldBackup: Tournament = {
+      ...dummyTournament,
+      id: 'old-backup',
+      status: 'finished',
+      createdAt: 1_600_000_000_000,
+      updatedAt: 1_600_000_000_000,
+      finishedAt: 1_600_000_000_000,
+    };
+    const imported = parseImportedTournament(JSON.stringify({ tournament: oldBackup }));
+    expect(imported.importedAt).toBeTypeOf('number');
+    expect(isTournamentExpired(imported)).toBe(false);
+    expect(
+      isTournamentExpired(imported, (imported.importedAt ?? Date.now()) + TOURNAMENT_EXPIRATION_MS),
+    ).toBe(true);
   });
 
   it('persists and restores created tournaments in localStorage reliably', () => {
