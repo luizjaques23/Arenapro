@@ -6,7 +6,8 @@ import { removeTournamentPinData } from './pinAuth';
 const TOURNAMENTS_KEY = 'arenapro_tournaments_v1';
 const DELETED_TOURNAMENTS_KEY = 'arenapro_deleted_tournaments_v1';
 const SETTINGS_KEY = 'arenapro_settings_v1';
-export const HISTORY_EXPIRATION_MS = 24 * 60 * 60 * 1000; // 24 horas
+export const TOURNAMENT_EXPIRATION_MS = 24 * 60 * 60 * 1000; // 24 horas
+export const HISTORY_EXPIRATION_MS = TOURNAMENT_EXPIRATION_MS;
 
 export function loadDeletedTournamentIds(): Set<string> {
   try {
@@ -42,21 +43,43 @@ const DEFAULT_SETTINGS: AppSettings = {
   muted: false,
 };
 
+export function getTournamentExpirationAnchor(
+  tournament: Tournament,
+): number | null {
+  if (
+    typeof tournament.importedAt === 'number' &&
+    !Number.isNaN(tournament.importedAt) &&
+    tournament.importedAt > 0
+  ) {
+    return tournament.importedAt;
+  }
+
+  const timestamps = [
+    tournament.createdAt,
+    tournament.updatedAt,
+    tournament.finishedAt,
+  ].filter(
+    (ts): ts is number => typeof ts === 'number' && !Number.isNaN(ts) && ts > 0,
+  );
+
+  if (timestamps.length === 0) {
+    return null;
+  }
+
+  return Math.min(...timestamps);
+}
+
 export function isTournamentExpired(
   tournament: Tournament,
   now = Date.now(),
 ): boolean {
-  // Remove automaticamente qualquer torneio (finalizado, abandonado em jogo ou em cadastro)
-  // após 24 horas desde a conclusão ou última atualização/atividade.
-  const referenceTime =
-    tournament.status === 'finished'
-      ? (tournament.finishedAt ?? tournament.updatedAt ?? tournament.createdAt)
-      : (tournament.updatedAt ?? tournament.createdAt);
-
-  if (typeof referenceTime !== 'number' || Number.isNaN(referenceTime) || referenceTime <= 0) {
+  // Todos os campeonatos (em cadastro, em andamento ou finalizados) têm duração máxima de 24 horas
+  // e desaparecem automaticamente do sistema após esse prazo para evitar acúmulos.
+  const referenceTime = getTournamentExpirationAnchor(tournament);
+  if (referenceTime === null) {
     return true;
   }
-  return now - referenceTime >= HISTORY_EXPIRATION_MS;
+  return now - referenceTime >= TOURNAMENT_EXPIRATION_MS;
 }
 
 function normalizeLoadedTournament(raw: unknown): Tournament | null {
@@ -65,6 +88,26 @@ function normalizeLoadedTournament(raw: unknown): Tournament | null {
   if (!t.id || typeof t.id !== 'string') return null;
 
   const now = Date.now();
+  const validUpdatedAt =
+    typeof t.updatedAt === 'number' && !Number.isNaN(t.updatedAt) && t.updatedAt > 0
+      ? t.updatedAt
+      : null;
+  const validFinishedAt =
+    typeof t.finishedAt === 'number' && !Number.isNaN(t.finishedAt) && t.finishedAt > 0
+      ? t.finishedAt
+      : null;
+  const validCreatedAt =
+    typeof t.createdAt === 'number' && !Number.isNaN(t.createdAt) && t.createdAt > 0
+      ? t.createdAt
+      : null;
+
+  const fallbackUpdatedAt = validUpdatedAt ?? validFinishedAt ?? validCreatedAt ?? now;
+  const fallbackCreatedAt =
+    validCreatedAt ??
+    (validFinishedAt !== null
+      ? Math.min(validFinishedAt, fallbackUpdatedAt)
+      : fallbackUpdatedAt);
+
   return {
     ...(t as Tournament),
     name: typeof t.name === 'string' && t.name.trim() ? t.name : 'Torneio sem nome',
@@ -73,27 +116,29 @@ function normalizeLoadedTournament(raw: unknown): Tournament | null {
       t.status === 'setup' || t.status === 'in_progress' || t.status === 'finished'
         ? t.status
         : 'setup',
-    createdAt: typeof t.createdAt === 'number' ? t.createdAt : now,
-    updatedAt: typeof t.updatedAt === 'number' ? t.updatedAt : now,
+    createdAt: fallbackCreatedAt,
+    updatedAt: fallbackUpdatedAt,
   };
 }
 
 export function pruneExpiredTournaments(
   tournaments: Tournament[],
   now = Date.now(),
-): { active: Tournament[]; removedIds: string[] } {
+): { active: Tournament[]; removedIds: string[]; expired: Tournament[] } {
   const active: Tournament[] = [];
   const removedIds: string[] = [];
+  const expired: Tournament[] = [];
 
   for (const t of tournaments) {
     if (isTournamentExpired(t, now)) {
       removedIds.push(t.id);
+      expired.push(t);
     } else {
       active.push(t);
     }
   }
 
-  return { active, removedIds };
+  return { active, removedIds, expired };
 }
 
 export function loadTournaments(): Tournament[] {
@@ -217,13 +262,15 @@ export function parseImportedTournament(rawText: string): Tournament {
 
   // Ensure sport display metadata is intact
   const sportLabel = getSportDisplayName(candidate.sport);
+  const now = Date.now();
   return {
     ...candidate,
-    id: `trn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    id: `trn_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     sport: {
       ...candidate.sport,
       label: candidate.sport.label || sportLabel,
     },
-    updatedAt: Date.now(),
+    importedAt: now,
+    updatedAt: now,
   };
 }

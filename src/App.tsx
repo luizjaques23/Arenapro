@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BracketDashboard } from './components/BracketDashboard';
 import { CourtGridBackground } from './components/CourtGridBackground';
 import { EditTeamsModal } from './components/EditTeamsModal';
@@ -43,6 +43,7 @@ import {
 import { soundEngine } from './services/sound';
 import {
   exportTournamentJson,
+  isTournamentExpired,
   loadDeletedTournamentIds,
   loadSettings,
   loadTournaments,
@@ -87,6 +88,14 @@ export function App() {
     action: 'open' | 'delete';
   } | null>(null);
 
+  const activeTournamentIdRef = useRef<string | null>(activeTournamentId);
+  const pendingPinRequestRef = useRef(pendingPinRequest);
+
+  useEffect(() => {
+    activeTournamentIdRef.current = activeTournamentId;
+    pendingPinRequestRef.current = pendingPinRequest;
+  }, [activeTournamentId, pendingPinRequest]);
+
   const [settings, setSettings] = useState(() => loadSettings());
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -104,12 +113,42 @@ export function App() {
     if (publicParams) return;
     saveTournaments(tournaments);
     const active = tournaments.find((t) => t.id === activeTournamentId);
-    if (active) {
+    if (active && !isTournamentExpired(active)) {
       void publishTournamentLive(active);
     }
   }, [tournaments, publicParams, activeTournamentId]);
 
-  // Automatic 24h history cleanup (runs periodically and on tab focus, zero manual action needed)
+  const showToastMessage = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const handleUnavailableTournamentIds = useCallback(
+    (unavailableIds: Iterable<string>) => {
+      const idSet = new Set(unavailableIds);
+      if (idSet.size === 0) return;
+
+      if (activeTournamentIdRef.current && idSet.has(activeTournamentIdRef.current)) {
+        lockTournamentSession();
+        setActiveTournamentId(null);
+        setActiveMatchId(null);
+        setShowResetModal(false);
+        setShowEditTeamsModal(false);
+        setScreen('home');
+        showToastMessage('Campeonato expirado ou removido do sistema.');
+      }
+
+      if (
+        pendingPinRequestRef.current &&
+        idSet.has(pendingPinRequestRef.current.tournamentId)
+      ) {
+        setPendingPinRequest(null);
+      }
+    },
+    [showToastMessage],
+  );
+
+  // Automatic 24h expiration cleanup for ALL tournaments (setup, in_progress, finished)
   useEffect(() => {
     if (publicParams) return;
 
@@ -137,19 +176,26 @@ export function App() {
               void purgeExpiredTournamentFromRemote(item);
             }
           }
+          window.queueMicrotask(() => handleUnavailableTournamentIds(removedIds));
         }
         saveTournaments(upgradedActive);
         return upgradedActive;
       });
     };
 
-    cleanupExpired();
     const intervalId = window.setInterval(cleanupExpired, 60_000);
     window.addEventListener('focus', cleanupExpired);
 
     const handleStorageChange = (e: StorageEvent) => {
       if (!e.key || e.key === 'arenapro_tournaments_v1') {
-        setTournaments(loadTournaments());
+        const refreshed = loadTournaments();
+        setTournaments(refreshed);
+        if (
+          activeTournamentIdRef.current &&
+          !refreshed.some((t) => t.id === activeTournamentIdRef.current)
+        ) {
+          handleUnavailableTournamentIds([activeTournamentIdRef.current]);
+        }
       }
     };
     window.addEventListener('storage', handleStorageChange);
@@ -159,7 +205,7 @@ export function App() {
       window.removeEventListener('focus', cleanupExpired);
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, [publicParams]);
+  }, [publicParams, handleUnavailableTournamentIds]);
 
   // Cross-device discovery: sync created tournaments across computers/phones (protected by password)
   useEffect(() => {
@@ -231,6 +277,10 @@ export function App() {
               }
             }
           }
+          const unavailable = [...combinedDeleted, ...removedIds];
+          if (unavailable.length > 0) {
+            window.queueMicrotask(() => handleUnavailableTournamentIds(unavailable));
+          }
           const upgradedActive = active.map((item) => {
             const res = upgradeLegacyOpen12TeamTournament(item);
             if (res.upgraded) {
@@ -260,7 +310,7 @@ export function App() {
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocusSync);
     };
-  }, [publicParams, activeTournamentId]);
+  }, [publicParams, activeTournamentId, handleUnavailableTournamentIds]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -285,11 +335,6 @@ export function App() {
     };
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
     return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
-  }, []);
-
-  const showToastMessage = useCallback((msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(null), 3200);
   }, []);
 
   const activeTournament = tournaments.find((t) => t.id === activeTournamentId) ?? null;

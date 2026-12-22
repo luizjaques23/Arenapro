@@ -81,7 +81,7 @@ export function HistoryScreen({
             Nenhum torneio salvo ainda
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Todos os campeonatos criados e finalizados ficam salvos localmente no seu aparelho.
+            Os campeonatos ficam disponíveis no sistema por 24 horas após a criação e são removidos automaticamente depois desse prazo para evitar acúmulos.
           </p>
         </div>
       ) : (

@@ -47,10 +47,10 @@ export function PublicWatchScreen({
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4 shadow-lg">
           <WifiOff className="w-12 h-12 mx-auto text-amber-500" />
           <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
-            Torneio não encontrado
+            Torneio não encontrado ou expirado
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Não foi possível carregar as informações deste campeonato. Verifique se o link compartilhado está completo ou aguarde a conexão com a rede.
+            Não foi possível carregar este campeonato. Os torneios ficam disponíveis no sistema por 24 horas após a criação e são removidos automaticamente depois desse prazo.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
             <button

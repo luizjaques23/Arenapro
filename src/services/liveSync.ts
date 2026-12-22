@@ -8,12 +8,14 @@ import {
   loadDeletedTournamentIds,
   loadTournaments,
   markTournamentDeleted,
+  TOURNAMENT_EXPIRATION_MS,
 } from './storage';
 import { isSupabaseConfigured, supabaseConfig } from './supabaseConfig';
 
 const CHANNEL_NAME = 'arenapro_live_sync_v1';
 const GLOBAL_DISCOVERY_TOPIC = 'arenapro_global_tournaments_v1';
 const RELAY_BASE_URL = 'https://ntfy.sh';
+const purgedRemoteIds = new Set<string>();
 
 export interface PublicRouteParams {
   tournamentId: string;
@@ -224,7 +226,48 @@ function getFirebaseTournamentEndpoint(tournamentId: string): string | null {
   return `${baseUrl}/tournaments/${safeId}.json`;
 }
 
+export async function purgeExpiredTournamentFromSync(
+  tournamentId: string,
+): Promise<void> {
+  if (!tournamentId || purgedRemoteIds.has(tournamentId)) return;
+  purgedRemoteIds.add(tournamentId);
+
+  if (isSupabaseConfigured()) {
+    const baseUrl = supabaseConfig.url.replace(/\/+$/, '');
+    try {
+      await fetch(
+        `${baseUrl}/rest/v1/tournaments?id=eq.${encodeURIComponent(tournamentId)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            apikey: supabaseConfig.anonKey,
+            Authorization: `Bearer ${supabaseConfig.anonKey}`,
+          },
+        },
+      );
+    } catch {
+      // Ignora falhas temporárias de rede
+    }
+  }
+
+  if (isFirebaseConfigured()) {
+    const fbEndpoint = getFirebaseTournamentEndpoint(tournamentId);
+    if (fbEndpoint) {
+      try {
+        await fetch(fbEndpoint, { method: 'DELETE' });
+      } catch {
+        // Ignora
+      }
+    }
+  }
+}
+
 export async function publishTournamentLive(tournament: Tournament): Promise<void> {
+  if (isTournamentExpired(tournament)) {
+    void purgeExpiredTournamentFromSync(tournament.id);
+    return;
+  }
+
   const isFinished =
     tournament.status === 'finished' || tournament.publicStatus === 'encerrado';
   const resolvedPinHash =
@@ -332,6 +375,7 @@ export async function publishTournamentLive(tournament: Tournament): Promise<voi
       createdAt: syncRecord.createdAt,
       updatedAt: syncRecord.updatedAt,
       finishedAt: syncRecord.finishedAt,
+      ...(syncRecord.importedAt ? { importedAt: syncRecord.importedAt } : {}),
       championId: syncRecord.championId,
       runnerUpId: syncRecord.runnerUpId,
       thirdPlaceId: syncRecord.thirdPlaceId,
@@ -362,8 +406,9 @@ export async function deleteTournamentFromSync(tournament: Tournament): Promise<
 
   if (isSupabaseConfigured()) {
     const baseUrl = supabaseConfig.url.replace(/\/+$/, '');
+    let deletedInSupabase = false;
     try {
-      await fetch(
+      const delRes = await fetch(
         `${baseUrl}/rest/v1/tournaments?id=eq.${encodeURIComponent(tournament.id)}`,
         {
           method: 'DELETE',
@@ -373,33 +418,36 @@ export async function deleteTournamentFromSync(tournament: Tournament): Promise<
           },
         },
       );
+      deletedInSupabase = delRes.ok;
     } catch {
       // Ignora
     }
 
-    // Marca também como excluído via UPSERT (garantido mesmo sob RLS sem DELETE)
-    try {
-      await fetch(`${baseUrl}/rest/v1/tournaments?on_conflict=id`, {
-        method: 'POST',
-        headers: {
-          apikey: supabaseConfig.anonKey,
-          Authorization: `Bearer ${supabaseConfig.anonKey}`,
-          'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates,return=minimal',
-        },
-        body: JSON.stringify({
-          id: tournament.id,
-          public_token: tournament.publicToken ?? null,
-          public_status: 'encerrado',
-          data: {
-            ...stripSensitiveFields(tournament),
-            deletedAt: Date.now(),
+    // Apenas se o DELETE falhar (ex.: RLS bloqueando DELETE), marca como excluído via UPSERT
+    if (!deletedInSupabase) {
+      try {
+        await fetch(`${baseUrl}/rest/v1/tournaments?on_conflict=id`, {
+          method: 'POST',
+          headers: {
+            apikey: supabaseConfig.anonKey,
+            Authorization: `Bearer ${supabaseConfig.anonKey}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates,return=minimal',
           },
-          updated_at: new Date().toISOString(),
-        }),
-      });
-    } catch {
-      // Ignora
+          body: JSON.stringify({
+            id: tournament.id,
+            public_token: tournament.publicToken ?? null,
+            public_status: 'encerrado',
+            data: {
+              ...stripSensitiveFields(tournament),
+              deletedAt: Date.now(),
+            },
+            updated_at: new Date().toISOString(),
+          }),
+        });
+      } catch {
+        // Ignora
+      }
     }
   }
 
@@ -450,6 +498,8 @@ export async function purgeExpiredTournamentFromRemote(
   tournament: Tournament,
 ): Promise<void> {
   markTournamentDeleted(tournament.id);
+  if (purgedRemoteIds.has(tournament.id)) return;
+  void purgeExpiredTournamentFromSync(tournament.id);
 
   if (isSupabaseConfigured()) {
     const baseUrl = supabaseConfig.url.replace(/\/+$/, '');
@@ -479,17 +529,6 @@ export async function purgeExpiredTournamentFromRemote(
       // Ignora falhas temporárias de rede
     }
   }
-
-  if (isFirebaseConfigured()) {
-    const fbEndpoint = getFirebaseTournamentEndpoint(tournament.id);
-    if (fbEndpoint) {
-      try {
-        await fetch(fbEndpoint, { method: 'DELETE' });
-      } catch {
-        // Ignora
-      }
-    }
-  }
 }
 
 export async function fetchGlobalCreatedTournaments(): Promise<{
@@ -502,22 +541,35 @@ export async function fetchGlobalCreatedTournaments(): Promise<{
 
   const consider = (
     raw: (Tournament & { deletedAt?: number }) | null | undefined,
+    fallbackUpdatedAtIso?: string,
     fromSupabase = false,
   ) => {
     if (!raw || !raw.id) return;
     if (raw.deletedAt) {
       deletedIds.add(raw.id);
       byId.delete(raw.id);
+      if (Date.now() - raw.deletedAt >= TOURNAMENT_EXPIRATION_MS) {
+        void purgeExpiredTournamentFromSync(raw.id);
+      }
       return;
     }
     if (deletedIds.has(raw.id)) return;
-    const item = normalizeSyncedDirectoryTournament(raw);
+
+    const fallbackTs = fallbackUpdatedAtIso ? Date.parse(fallbackUpdatedAtIso) : NaN;
+    const enrichedRaw: Tournament & { deletedAt?: number } =
+      typeof raw.createdAt !== 'number' && !Number.isNaN(fallbackTs)
+        ? { ...raw, createdAt: fallbackTs }
+        : raw;
+
+    const item = normalizeSyncedDirectoryTournament(enrichedRaw);
     if (!item) return;
     if (isTournamentExpired(item)) {
       deletedIds.add(item.id);
       byId.delete(item.id);
       if (fromSupabase) {
         expiredToPurge.set(item.id, item);
+      } else {
+        void purgeExpiredTournamentFromSync(item.id);
       }
       return;
     }
@@ -536,7 +588,7 @@ export async function fetchGlobalCreatedTournaments(): Promise<{
     try {
       const baseUrl = supabaseConfig.url.replace(/\/+$/, '');
       const res = await fetch(
-        `${baseUrl}/rest/v1/tournaments?select=id,data,updated_at&data->>deletedAt=is.null&order=updated_at.desc&limit=50`,
+        `${baseUrl}/rest/v1/tournaments?select=id,data,updated_at&data->>deletedAt=is.null&order=updated_at.desc&limit=200`,
         {
           headers: {
             apikey: supabaseConfig.anonKey,
@@ -549,9 +601,10 @@ export async function fetchGlobalCreatedTournaments(): Promise<{
         const rows = (await res.json()) as Array<{
           id: string;
           data?: Tournament & { deletedAt?: number };
+          updated_at?: string;
         }>;
         for (const row of rows) {
-          consider(row?.data, true);
+          consider(row?.data, row?.updated_at, true);
         }
       }
     } catch {
@@ -676,17 +729,35 @@ export function subscribePublicTournament(
   let cancelled = false;
   let bestTournament: Tournament | null = null;
 
-  const validateTournament = (t: Tournament | null): Tournament | null => {
+  const validateTournament = (
+    t: (Tournament & { deletedAt?: number }) | null,
+  ): Tournament | null => {
+    if (!t || typeof t !== 'object') return null;
+    if (t.deletedAt) return null;
     const normalized = normalizeTournamentData(t);
     if (!normalized) return null;
     if (normalized.id !== tournamentId) return null;
     if (token && normalized.publicToken && normalized.publicToken !== token) return null;
+    if (isTournamentExpired(normalized)) {
+      void purgeExpiredTournamentFromSync(normalized.id);
+      return null;
+    }
     return normalized;
   };
 
-  const applyCandidate = (candidate: Tournament | null): boolean => {
+  const applyCandidate = (
+    candidate: (Tournament & { deletedAt?: number }) | null,
+  ): boolean => {
+    if (cancelled) return false;
+    if (candidate && candidate.id === tournamentId && candidate.deletedAt) {
+      if (bestTournament) {
+        bestTournament = null;
+        onUpdate(null);
+      }
+      return false;
+    }
     const valid = validateTournament(candidate);
-    if (!valid || cancelled) return false;
+    if (!valid) return false;
 
     if (
       !bestTournament ||
@@ -834,11 +905,17 @@ export function subscribePublicTournament(
     window.addEventListener('storage', handleStorageSync);
   }
 
-  // Polling leve a cada 5s para manter atualizado
+  // Polling leve a cada 5s para manter atualizado e respeitar expiração de 24h
   const pollTimer =
     typeof window !== 'undefined'
       ? window.setInterval(() => {
         if (!cancelled) {
+          if (bestTournament && isTournamentExpired(bestTournament)) {
+            void purgeExpiredTournamentFromSync(bestTournament.id);
+            bestTournament = null;
+            onUpdate(null);
+            return;
+          }
           void pollSupabase();
           void pollFirebase();
           void pollRelay();
