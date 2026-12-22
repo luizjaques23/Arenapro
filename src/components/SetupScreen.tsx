@@ -323,7 +323,7 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16].map((n) => (
+            {[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((n) => (
               <button
                 key={n}
                 type="button"

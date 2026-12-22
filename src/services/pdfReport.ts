@@ -226,7 +226,7 @@ export function generateTournamentPdf(tournament: Tournament): string {
       doc.setFontSize(8.8);
       doc.setTextColor(51, 65, 85);
       const stagePrefix = m.stageLabel ? ` (${m.stageLabel})` : '';
-      const numLabel = `${m.matchNumber}${m.isConditionalReset ? '*' : ''}`;
+      const numLabel = `${m.matchCode ?? m.matchNumber}${m.isConditionalReset ? '*' : ''}`;
       const label = m.isSkipped
         ? `Jogo ${numLabel}${stagePrefix}`
         : m.isBye

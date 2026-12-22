@@ -48,6 +48,15 @@ export function ResultsScreen({
     standings.find(
       (s) => s.team.id !== champion?.team.id && s.team.id !== runnerUp?.team.id,
     );
+  const fourthPlace = tournament.fourthPlaceId
+    ? standings.find((s) => s.team.id === tournament.fourthPlaceId)
+    : undefined;
+  const fifthPlace = tournament.fifthPlaceId
+    ? standings.find((s) => s.team.id === tournament.fifthPlaceId)
+    : undefined;
+  const sixthPlace = tournament.sixthPlaceId
+    ? standings.find((s) => s.team.id === tournament.sixthPlaceId)
+    : undefined;
 
   useEffect(() => {
     try {
@@ -206,6 +215,45 @@ export function ResultsScreen({
                 </p>
                 <p className="font-extrabold text-slate-900 dark:text-white truncate">
                   {formatTeamLabel(thirdPlace.team.emblem, thirdPlace.team.name)}
+                </p>
+              </div>
+            </div>
+          )}
+          {fourthPlace && (
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3">
+              <span className="text-2xl">🏅</span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold uppercase text-slate-400">
+                  4º Lugar
+                </p>
+                <p className="font-extrabold text-slate-900 dark:text-white truncate">
+                  {formatTeamLabel(fourthPlace.team.emblem, fourthPlace.team.name)}
+                </p>
+              </div>
+            </div>
+          )}
+          {fifthPlace && (
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3">
+              <span className="text-2xl">🎖️</span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold uppercase text-slate-400">
+                  5º Lugar
+                </p>
+                <p className="font-extrabold text-slate-900 dark:text-white truncate">
+                  {formatTeamLabel(fifthPlace.team.emblem, fifthPlace.team.name)}
+                </p>
+              </div>
+            </div>
+          )}
+          {sixthPlace && (
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3">
+              <span className="text-2xl">🎖️</span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold uppercase text-slate-400">
+                  6º Lugar
+                </p>
+                <p className="font-extrabold text-slate-900 dark:text-white truncate">
+                  {formatTeamLabel(sixthPlace.team.emblem, sixthPlace.team.name)}
                 </p>
               </div>
             </div>

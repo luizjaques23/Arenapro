@@ -269,13 +269,12 @@ export function TeamsScreen({
   })();
 
   const canStart = tournament.teams.length >= 2 && !hasDuplicateRegisteredNames;
-  const is12Target =
-    tournament.teams.length === 12 || tournament.targetTeamsCount === 12;
-  const is16Target =
-    tournament.teams.length === 16 || tournament.targetTeamsCount === 16;
+  const activeSeededCount = [12, 14, 15, 16].find(
+    (n) => tournament.teams.length === n || tournament.targetTeamsCount === n,
+  );
   const showShuffleButton =
     !isFutevolei ||
-    (tournament.format === 'bracket' && (is12Target || is16Target));
+    (tournament.format === 'bracket' && Boolean(activeSeededCount));
 
   return (
     <main className="max-w-3xl mx-auto px-4 py-6 pb-28 space-y-6">
@@ -567,11 +566,9 @@ export function TeamsScreen({
             >
               <Shuffle className="w-4 h-4" />
               <span className="hidden sm:inline">
-                {is12Target
-                  ? 'Sortear D1–D12:'
-                  : is16Target
-                    ? 'Sortear D1–D16:'
-                    : 'Sortear:'}
+                {activeSeededCount
+                  ? `Sortear D1–D${activeSeededCount}:`
+                  : 'Sortear:'}
               </span>
               {shuffleOnStart ? 'Sim' : 'Não'}
             </button>
@@ -585,8 +582,7 @@ export function TeamsScreen({
                 isFutevolei &&
                   !(
                     tournament.format === 'bracket' &&
-                    (tournament.teams.length === 12 ||
-                      tournament.teams.length === 16)
+                    [12, 14, 15, 16].includes(tournament.teams.length)
                   )
                   ? false
                   : shuffleOnStart,

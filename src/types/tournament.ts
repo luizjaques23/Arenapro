@@ -62,6 +62,7 @@ export type MatchStatus = 'pending' | 'live' | 'finished';
 export interface Match {
   id: string;
   matchNumber: number;
+  matchCode?: string;
   side: BracketSide;
   roundIndex: number;
   stageLabel?: string;
@@ -78,8 +79,8 @@ export interface Match {
   nextWinnerSlot?: 'A' | 'B';
   nextLoserMatchNumber?: number;
   nextLoserSlot?: 'A' | 'B';
-  placementOnWin?: 1 | 3;
-  placementOnLoss?: 2 | 3 | 4;
+  placementOnWin?: 1 | 3 | 5;
+  placementOnLoss?: 2 | 3 | 4 | 6;
   isConditionalReset?: boolean;
   resetFromMatchNumber?: number;
   isOptionalMatch?: boolean;
@@ -110,6 +111,7 @@ export interface EliminationRecord {
   roundIndex: number;
   side: 'winners' | 'losers' | 'finals';
   matchNumber?: number;
+  matchCode?: string;
   order: number;
 }
 
@@ -163,6 +165,8 @@ export interface Tournament {
   runnerUpId?: string;
   thirdPlaceId?: string;
   fourthPlaceId?: string;
+  fifthPlaceId?: string;
+  sixthPlaceId?: string;
   bracket?: BracketState;
   kingOfCourt?: KingOfCourtState;
 }

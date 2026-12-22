@@ -647,3 +647,327 @@ describe('King of the Court & Futsal Goals & Resets', () => {
     expect(getAllMatches(migrated.tournament)[0].slotALabel).toBe('D1');
   });
 });
+
+describe('Official 14-Duo / 26-Match Exclusive Double Elimination Specification', () => {
+  const sport = SPORT_PRESETS[0].defaultConfig;
+
+  it('enforces exact 26 matches, D13/D14 direct pass, mandatory crossovers (P1->16, P6->13, P17->22, P18->21), and cascade correction', () => {
+    const base = createTournament({
+      name: 'Copa 14 Duplas',
+      sport,
+      format: 'bracket',
+      targetTeamsCount: 14,
+      teams: makeTeams(14),
+    });
+
+    let t = startTournament(base, { shuffle: false });
+    const matches = getAllMatches(t);
+    expect(matches).toHaveLength(26);
+    expect(matches.map((m) => m.matchCode)).toEqual(
+      Array.from({ length: 26 }, (_, i) => String(i + 1).padStart(2, '0')),
+    );
+
+    const byCode = (code: string) =>
+      getAllMatches(t).find((m) => m.matchCode === code)!;
+    const play = (code: string, winSlot: 'A' | 'B' = 'A') => {
+      const m = byCode(code);
+      expect(m.teamAId).toBeTruthy();
+      expect(m.teamBId).toBeTruthy();
+      expect(m.teamAId).not.toBe(m.teamBId);
+      const winnerId = winSlot === 'A' ? m.teamAId! : m.teamBId!;
+      t = finishMatch(t, m.id, { winnerId, scoreA: 0, scoreB: 0, sets: [] });
+    };
+
+    // Initially only Jogos 01..06 are available; D13 is waiting in Jogo 07 and D14 in Jogo 10
+    expect(getPlayableMatches(t).map((m) => m.matchCode)).toEqual([
+      '01',
+      '02',
+      '03',
+      '04',
+      '05',
+      '06',
+    ]);
+    expect([byCode('07').teamAId, byCode('07').teamBId]).toEqual(['team_13', null]);
+    expect([byCode('10').teamAId, byCode('10').teamBId]).toEqual([null, 'team_14']);
+
+    // Play R1 (Jogos 01..06): slot A wins all (V1=1,P1=2; V2=3,P2=4; V3=5,P3=6; V4=7,P4=8; V5=9,P5=10; V6=11,P6=12)
+    for (const c of ['01', '02', '03', '04', '05', '06']) play(c, 'A');
+
+    // Verify R2 Principal (07..10) & Repescagem R1 (11: P5xP4, 12: P3xP2)
+    expect([byCode('07').teamAId, byCode('07').teamBId]).toEqual(['team_13', 'team_1']);
+    expect([byCode('08').teamAId, byCode('08').teamBId]).toEqual(['team_3', 'team_5']);
+    expect([byCode('09').teamAId, byCode('09').teamBId]).toEqual(['team_7', 'team_9']);
+    expect([byCode('10').teamAId, byCode('10').teamBId]).toEqual(['team_11', 'team_14']);
+    expect([byCode('11').teamAId, byCode('11').teamBId]).toEqual(['team_10', 'team_8']);
+    expect([byCode('12').teamAId, byCode('12').teamBId]).toEqual(['team_6', 'team_4']);
+
+    // Play 07..12 (V7=13,P7=1; V8=3,P8=5; V9=7,P9=9; V10=14,P10=11; V11=10; V12=6)
+    play('07', 'A');
+    play('08', 'A');
+    play('09', 'A');
+    play('10', 'B');
+    play('11', 'A');
+    play('12', 'A');
+
+    // Verify mandatory crossovers: Jogo 13 = P6 x P7, Jogo 14 = V11 x P8, Jogo 15 = V12 x P9, Jogo 16 = P1 x P10
+    expect([byCode('13').teamAId, byCode('13').teamBId]).toEqual(['team_12', 'team_1']);
+    expect([byCode('14').teamAId, byCode('14').teamBId]).toEqual(['team_10', 'team_5']);
+    expect([byCode('15').teamAId, byCode('15').teamBId]).toEqual(['team_6', 'team_9']);
+    expect([byCode('16').teamAId, byCode('16').teamBId]).toEqual(['team_2', 'team_11']);
+    expect([byCode('17').teamAId, byCode('17').teamBId]).toEqual(['team_13', 'team_3']);
+    expect([byCode('18').teamAId, byCode('18').teamBId]).toEqual(['team_7', 'team_14']);
+
+    // Cascade correction check: reverse Jogo 01 so team_2 wins -> P1 becomes team_1 in Jogo 16, Jogo 07 & 13 reset, while Jogo 08/09/10 stay finished
+    t = finishMatch(t, byCode('01').id, { winnerId: 'team_2', scoreA: 0, scoreB: 0, sets: [] });
+    expect([byCode('07').teamAId, byCode('07').teamBId]).toEqual(['team_13', 'team_2']);
+    expect(byCode('07').status).toBe('pending');
+    expect([byCode('16').teamAId, byCode('16').teamBId]).toEqual(['team_1', 'team_11']);
+    expect(byCode('08').status).toBe('finished');
+    expect(byCode('10').status).toBe('finished');
+
+    // Replay Jogo 07 (V7=13, P7=2) and continue 13..18
+    play('07', 'A');
+    expect([byCode('13').teamAId, byCode('13').teamBId]).toEqual(['team_12', 'team_2']);
+    play('13', 'A'); // V13=12
+    play('14', 'A'); // V14=10
+    play('15', 'A'); // V15=6
+    play('16', 'B'); // V16=11
+    play('17', 'A'); // V17=13, P17=3
+    play('18', 'B'); // V18=14, P18=7
+
+    // Continuação Repescagem (19: V13xV14, 20: V15xV16)
+    expect([byCode('19').teamAId, byCode('19').teamBId]).toEqual(['team_12', 'team_10']);
+    expect([byCode('20').teamAId, byCode('20').teamBId]).toEqual(['team_6', 'team_11']);
+    play('19', 'A'); // V19=12
+    play('20', 'B'); // V20=11
+
+    // Última Rodada Repescagem: Jogo 21 = P18 x V19, Jogo 22 = P17 x V20
+    expect([byCode('21').teamAId, byCode('21').teamBId]).toEqual(['team_7', 'team_12']);
+    expect([byCode('22').teamAId, byCode('22').teamBId]).toEqual(['team_3', 'team_11']);
+    play('21', 'B'); // V21=12
+    play('22', 'A'); // V22=3
+
+    // Semifinais: Jogo 23 (Semifinal A = V17 x V21), Jogo 24 (Semifinal B = V18 x V22)
+    expect([byCode('23').teamAId, byCode('23').teamBId]).toEqual(['team_13', 'team_12']);
+    expect([byCode('24').teamAId, byCode('24').teamBId]).toEqual(['team_14', 'team_3']);
+    play('23', 'A'); // V23=13, P23=12
+    play('24', 'A'); // V24=14, P24=3
+
+    // 3º Lugar (Jogo 25: P23 x P24) e Grande Final (Jogo 26: V23 x V24)
+    expect([byCode('25').teamAId, byCode('25').teamBId]).toEqual(['team_12', 'team_3']);
+    expect([byCode('26').teamAId, byCode('26').teamBId]).toEqual(['team_13', 'team_14']);
+    play('25', 'B'); // 3º=team_3, 4º=team_12
+    expect(t.status).toBe('in_progress');
+    play('26', 'B'); // 1º=team_14, 2º=team_13
+
+    expect(t.status).toBe('finished');
+    expect(t.championId).toBe('team_14');
+    expect(t.runnerUpId).toBe('team_13');
+    expect(t.thirdPlaceId).toBe('team_3');
+    expect(t.fourthPlaceId).toBe('team_12');
+    expect(t.bracket?.eliminated).toHaveLength(10);
+
+    // Ranked 14-duo seeding: 1st seed -> D13 (Jogo 07), 2nd seed -> D14 (Jogo 10)
+    const rankedTeams = makeTeams(14).map((tm, idx) => ({ ...tm, seed: idx + 1 }));
+    const rankedStarted = startTournament(
+      createTournament({
+        name: 'Copa 14 Ranking',
+        sport,
+        format: 'bracket',
+        targetTeamsCount: 14,
+        teams: rankedTeams,
+      }),
+      { shuffle: true },
+    );
+    const r07 = getAllMatches(rankedStarted).find((m) => m.matchCode === '07')!;
+    const r10 = getAllMatches(rankedStarted).find((m) => m.matchCode === '10')!;
+    expect(r07.teamAId).toBe('team_1');
+    expect(r10.teamBId).toBe('team_2');
+  });
+});
+
+describe('Official 15-Duo / 29-Match Exclusive Specification (with 6A, 12A, and 5th/6th Place)', () => {
+  const sport = SPORT_PRESETS[0].defaultConfig;
+
+  it('enforces exact 29 matches (01..27 + 6A and 12A), tabela15 routing, 5th/6th place match (Jogo 25), and cascade correction', () => {
+    const base = createTournament({
+      name: 'Copa 15 Duplas',
+      sport,
+      format: 'bracket',
+      targetTeamsCount: 15,
+      teams: makeTeams(15),
+    });
+
+    let t = startTournament(base, { shuffle: false });
+    const matches = getAllMatches(t);
+    expect(matches).toHaveLength(29);
+    expect(matches.map((m) => m.matchCode)).toEqual([
+      '01', '02', '03', '04', '05', '06', '6A',
+      '07', '08', '09', '10',
+      '11', '12', '12A',
+      '13', '14', '15', '16',
+      '17', '18',
+      '19', '20',
+      '21', '22',
+      '23', '24',
+      '25', '26', '27',
+    ]);
+
+    const byCode = (code: string) =>
+      getAllMatches(t).find((m) => m.matchCode === code)!;
+    const play = (code: string, winSlot: 'A' | 'B' = 'A') => {
+      const m = byCode(code);
+      expect(m.teamAId).toBeTruthy();
+      expect(m.teamBId).toBeTruthy();
+      expect(m.teamAId).not.toBe(m.teamBId);
+      const winnerId = winSlot === 'A' ? m.teamAId! : m.teamBId!;
+      t = finishMatch(t, m.id, { winnerId, scoreA: 0, scoreB: 0, sets: [] });
+    };
+
+    // Initially release ONLY 01, 02, 03, 04, 05, 06, and 6A
+    expect(getPlayableMatches(t).map((m) => m.matchCode)).toEqual([
+      '01', '02', '03', '04', '05', '06', '6A',
+    ]);
+
+    // Verify exact initial tabela15 pairings (D1..D15 -> team_1..team_15)
+    expect([byCode('01').teamAId, byCode('01').teamBId]).toEqual(['team_9', 'team_5']);
+    expect([byCode('02').teamAId, byCode('02').teamBId]).toEqual(['team_6', 'team_10']);
+    expect([byCode('03').teamAId, byCode('03').teamBId]).toEqual(['team_13', 'team_4']);
+    expect([byCode('04').teamAId, byCode('04').teamBId]).toEqual(['team_3', 'team_14']);
+    expect([byCode('05').teamAId, byCode('05').teamBId]).toEqual(['team_11', 'team_7']);
+    expect([byCode('06').teamAId, byCode('06').teamBId]).toEqual(['team_8', 'team_12']);
+    expect([byCode('6A').teamAId, byCode('6A').teamBId]).toEqual(['team_15', 'team_2']);
+    expect([byCode('07').teamAId, byCode('07').teamBId]).toEqual(['team_1', null]);
+
+    // Play R1 (01..06 + 6A):
+    // 01: V1=5, P1=9 | 02: V2=6, P2=10 | 03: V3=4, P3=13 | 04: V4=3, P4=14
+    // 05: V5=7, P5=11 | 06: V6=8, P6=12 | 6A: V6A=2, P6A=15
+    play('01', 'B');
+    play('02', 'A');
+    play('03', 'B');
+    play('04', 'A');
+    play('05', 'B');
+    play('06', 'A');
+    play('6A', 'B');
+
+    // Verify Jogo 10 (V6 x V6A) and Jogo 12A (P6 x P6A)
+    expect([byCode('07').teamAId, byCode('07').teamBId]).toEqual(['team_1', 'team_5']);
+    expect([byCode('08').teamAId, byCode('08').teamBId]).toEqual(['team_6', 'team_4']);
+    expect([byCode('09').teamAId, byCode('09').teamBId]).toEqual(['team_3', 'team_7']);
+    expect([byCode('10').teamAId, byCode('10').teamBId]).toEqual(['team_8', 'team_2']);
+    expect([byCode('11').teamAId, byCode('11').teamBId]).toEqual(['team_11', 'team_14']);
+    expect([byCode('12').teamAId, byCode('12').teamBId]).toEqual(['team_13', 'team_10']);
+    expect([byCode('12A').teamAId, byCode('12A').teamBId]).toEqual(['team_12', 'team_15']);
+
+    // Play R2 Principal (07..10) + Repescagem R1 (11, 12, 12A)
+    play('07', 'A'); // V7=1, P7=5
+    play('08', 'B'); // V8=4, P8=6
+    play('09', 'A'); // V9=3, P9=7
+    play('10', 'B'); // V10=2, P10=8
+    play('11', 'A'); // V11=11, 14 elim
+    play('12', 'B'); // V12=10, 13 elim
+    play('12A', 'A'); // V12A=12, 15 elim
+
+    // Verify Repescagem R2 (13: V12AxP7, 14: V11xP8, 15: V12xP9, 16: P1xP10)
+    expect([byCode('13').teamAId, byCode('13').teamBId]).toEqual(['team_12', 'team_5']);
+    expect([byCode('14').teamAId, byCode('14').teamBId]).toEqual(['team_11', 'team_6']);
+    expect([byCode('15').teamAId, byCode('15').teamBId]).toEqual(['team_10', 'team_7']);
+    expect([byCode('16').teamAId, byCode('16').teamBId]).toEqual(['team_9', 'team_8']);
+
+    // Test cascade correction on Jogo 6A: team_15 beats team_2 instead!
+    t = finishMatch(t, byCode('6A').id, { winnerId: 'team_15', scoreA: 0, scoreB: 0, sets: [] });
+    expect([byCode('10').teamAId, byCode('10').teamBId]).toEqual(['team_8', 'team_15']);
+    expect(byCode('10').status).toBe('pending');
+    expect([byCode('12A').teamAId, byCode('12A').teamBId]).toEqual(['team_12', 'team_2']);
+    expect(byCode('12A').status).toBe('pending');
+    // Independent matches (07, 08, 09, 11, 12) remain finished!
+    expect(byCode('07').status).toBe('finished');
+    expect(byCode('08').status).toBe('finished');
+    expect(byCode('09').status).toBe('finished');
+
+    // Replay 10 and 12A with corrected 6A result
+    play('10', 'A'); // V10=8, P10=15
+    play('12A', 'B'); // V12A=2, 12 elim
+    expect([byCode('13').teamAId, byCode('13').teamBId]).toEqual(['team_2', 'team_5']);
+    expect([byCode('16').teamAId, byCode('16').teamBId]).toEqual(['team_9', 'team_15']);
+
+    // Play 13..18
+    play('13', 'A'); // V13=2, 5 elim
+    play('14', 'B'); // V14=6, 11 elim
+    play('15', 'B'); // V15=7, 10 elim
+    play('16', 'A'); // V16=9, 15 elim
+    play('17', 'A'); // V17=1, P17=4
+    play('18', 'A'); // V18=3, P18=8
+
+    // Play 19..20
+    expect([byCode('19').teamAId, byCode('19').teamBId]).toEqual(['team_2', 'team_6']);
+    expect([byCode('20').teamAId, byCode('20').teamBId]).toEqual(['team_7', 'team_9']);
+    play('19', 'A'); // V19=2, 6 elim
+    play('20', 'A'); // V20=7, 9 elim
+
+    // Play 21..22 -> losers MUST advance to Jogo 25 (5º e 6º lugar) instead of being eliminated!
+    expect([byCode('21').teamAId, byCode('21').teamBId]).toEqual(['team_8', 'team_2']);
+    expect([byCode('22').teamAId, byCode('22').teamBId]).toEqual(['team_4', 'team_7']);
+    play('21', 'B'); // V21=2, P21=8
+    play('22', 'A'); // V22=4, P22=7
+
+    expect([byCode('25').teamAId, byCode('25').teamBId]).toEqual(['team_8', 'team_7']);
+    expect(t.bracket!.eliminated.map((e) => e.teamId)).not.toContain('team_8');
+    expect(t.bracket!.eliminated.map((e) => e.teamId)).not.toContain('team_7');
+    expect(t.bracket!.eliminated).toHaveLength(9);
+
+    // Semifinais: Jogo 23 (V17 x V21 = 1 x 2), Jogo 24 (V18 x V22 = 3 x 4)
+    expect([byCode('23').teamAId, byCode('23').teamBId]).toEqual(['team_1', 'team_2']);
+    expect([byCode('24').teamAId, byCode('24').teamBId]).toEqual(['team_3', 'team_4']);
+    play('23', 'A'); // V23=1, P23=2
+    play('24', 'A'); // V24=3, P24=4
+
+    // Play 26 (3º/4º) and 27 (Grande Final) FIRST -> tournament MUST stay 'in_progress' until Jogo 25 (5º/6º) also finishes!
+    play('26', 'A'); // 3º=team_2, 4º=team_4
+    play('27', 'A'); // 1º=team_1, 2º=team_3
+    expect(t.status).toBe('in_progress');
+
+    // Finish Jogo 25 (5º/6º: team_8 vs team_7)
+    play('25', 'B'); // 5º=team_7, 6º=team_8
+    expect(t.status).toBe('finished');
+
+    expect(t.championId).toBe('team_1');
+    expect(t.runnerUpId).toBe('team_3');
+    expect(t.thirdPlaceId).toBe('team_2');
+    expect(t.fourthPlaceId).toBe('team_4');
+    expect(t.fifthPlaceId).toBe('team_7');
+    expect(t.sixthPlaceId).toBe('team_8');
+
+    const standings = computeStandings(t);
+    expect(standings.slice(0, 6).map((s) => s.team.id)).toEqual([
+      'team_1',
+      'team_3',
+      'team_2',
+      'team_4',
+      'team_7',
+      'team_8',
+    ]);
+    expect(standings[4].statusLabel).toBe('5º Lugar');
+    expect(standings[5].statusLabel).toBe('6º Lugar');
+
+    // Ranked 15-duo seeding check (D1..D4 fixed 1..4, D5..D8 pot 5..8, D9..D12 pot 9..12, D13..D14 pot 13..14, D15=15)
+    const ranked15 = makeTeams(15).map((tm, idx) => ({ ...tm, seed: idx + 1 }));
+    const rankedStarted = startTournament(
+      createTournament({
+        name: 'Copa 15 Ranking',
+        sport,
+        format: 'bracket',
+        targetTeamsCount: 15,
+        teams: ranked15,
+      }),
+      { shuffle: true },
+    );
+    expect(rankedStarted.teams.slice(0, 4).map((tm) => tm.id)).toEqual([
+      'team_1',
+      'team_2',
+      'team_3',
+      'team_4',
+    ]);
+    expect(rankedStarted.teams[14].id).toBe('team_15');
+  });
+});

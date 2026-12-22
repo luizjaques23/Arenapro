@@ -50,8 +50,15 @@ const BLOCK_TITLES: Record<number, string> = {
   7: 'Bloco 7 — Disputa de 3º/4º e Grande Final',
 };
 
-function formatMatchCode(matchNumber: number, padTwoDigits?: boolean, isReset?: boolean): string {
-  const base = padTwoDigits ? String(matchNumber).padStart(2, '0') : String(matchNumber);
+function formatMatchCode(
+  matchNumber: number,
+  padTwoDigits?: boolean,
+  isReset?: boolean,
+  matchCode?: string,
+): string {
+  const base =
+    matchCode ??
+    (padTwoDigits ? String(matchNumber).padStart(2, '0') : String(matchNumber));
   return `${base}${isReset ? '*' : ''}`;
 }
 
@@ -87,6 +94,7 @@ function MatchCard({
     match.matchNumber,
     padTwoDigits,
     match.isConditionalReset,
+    match.matchCode,
   );
 
   if (match.isSkipped) {
@@ -327,29 +335,59 @@ function MatchCard({
   );
 }
 
-function DirectSecondRoundCard({ teams }: { teams: Team[] }) {
-  const directTeams = teams.slice(8, 12);
-  if (directTeams.length === 0) return null;
-  const targetMatches = ['05', '06', '07', '08'];
+function DirectSecondRoundCard({
+  teams,
+  bracketSize,
+}: {
+  teams: Team[];
+  bracketSize: 12 | 14 | 15;
+}) {
+  const entries: Array<{ code: string; team: Team | undefined; target: string }> =
+    bracketSize === 12
+      ? [
+          { code: 'D9', team: teams[8], target: '05' },
+          { code: 'D10', team: teams[9], target: '06' },
+          { code: 'D11', team: teams[10], target: '07' },
+          { code: 'D12', team: teams[11], target: '08' },
+        ]
+      : bracketSize === 14
+        ? [
+            { code: 'D13 (1º Ranking)', team: teams[12], target: '07' },
+            { code: 'D14 (2º Ranking)', team: teams[13], target: '10' },
+          ]
+        : [{ code: 'D1 (1º Ranking)', team: teams[0], target: '07' }];
+
+  const validEntries = entries.filter(
+    (item): item is { code: string; team: Team; target: string } => Boolean(item.team),
+  );
+  if (validEntries.length === 0) return null;
+
+  const badgeText =
+    bracketSize === 12
+      ? 'Chapéu (D9 a D12)'
+      : bracketSize === 14
+        ? 'Chapéu (D13 e D14)'
+        : 'Chapéu (D1)';
+
   return (
     <div className="rounded-xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-2.5 space-y-1.5">
       <div className="flex items-center justify-between text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400">
         <span>Entrada Direta • 2ª Rodada</span>
         <span className="px-1.5 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200">
-          Chapéu (D9 a D12)
+          {badgeText}
         </span>
       </div>
       <div className="space-y-0.5">
-        {directTeams.map((tm, idx) => (
+        {validEntries.map((item) => (
           <div
-            key={tm.id}
+            key={`${item.code}_${item.team.id}`}
             className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 dark:text-slate-200"
           >
             <span className="truncate">
-              D{idx + 9}: {tm.name}
+              {item.code}: {item.team.name}
             </span>
             <span className="text-[9.5px] font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
-              → Jogo {targetMatches[idx] ?? '2ª Rodada'}
+              → Jogo {item.target}
             </span>
           </div>
         ))}
@@ -368,7 +406,7 @@ function BracketSection({
   isFutevolei,
   readOnly,
   reverseColumnsOnDesktop,
-  show12TeamByeCard,
+  directPassSize,
   padTwoDigits,
   allowCorrection,
   seedCodeById,
@@ -385,7 +423,7 @@ function BracketSection({
   isFutevolei: boolean;
   readOnly?: boolean;
   reverseColumnsOnDesktop?: boolean;
-  show12TeamByeCard?: boolean;
+  directPassSize?: 12 | 14 | 15;
   padTwoDigits?: boolean;
   allowCorrection?: boolean;
   seedCodeById?: Map<string, string>;
@@ -447,8 +485,8 @@ function BracketSection({
                     onSkipOptionalMatch={onSkipOptionalMatch}
                   />
                 ))}
-                {show12TeamByeCard && round.side === 'winners' && round.roundIndex === 0 && (
-                  <DirectSecondRoundCard teams={teams} />
+                {directPassSize && round.side === 'winners' && round.roundIndex === 0 && (
+                  <DirectSecondRoundCard teams={teams} bracketSize={directPassSize} />
                 )}
               </div>
             </div>
@@ -485,8 +523,25 @@ export function BracketDashboard({
   const bracket = tournament.bracket;
   const koc = tournament.kingOfCourt;
   const is12DoubleElim = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 12);
+  const is14Format = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 14);
+  const is15Format = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 15);
   const is16Format = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 16);
-  const hasSeedTags = is12DoubleElim || is16Format;
+  const isSequentialSeededLayout = is12DoubleElim || is14Format || is15Format;
+  const hasSeedTags = isSequentialSeededLayout || is16Format;
+  const directPassSize: 12 | 14 | 15 | undefined = is12DoubleElim
+    ? 12
+    : is14Format
+      ? 14
+      : is15Format
+        ? 15
+        : undefined;
+  const expectedEliminatedCount = is16Format
+    ? 12
+    : is14Format
+      ? 10
+      : is15Format
+        ? 9
+        : 8;
   const allowCorrection = Boolean(bracket?.isHybridGraph);
   const seedCodeById = hasSeedTags
     ? new Map(tournament.teams.map((tm, idx) => [tm.id, `D${idx + 1}`]))
@@ -535,6 +590,8 @@ export function BracketDashboard({
           `Uma das duplas já está em quadra no Jogo ${formatMatchCode(
             busyMatch.matchNumber,
             hasSeedTags,
+            busyMatch.isConditionalReset,
+            busyMatch.matchCode,
           )}.`,
         );
         window.setTimeout(() => setBusyAlert(null), 3500);
@@ -774,9 +831,11 @@ export function BracketDashboard({
                 ? [
                   {
                     id: 'finals',
-                    label: hasSeedTags
-                      ? 'Semifinais, 3º Lugar e Final'
-                      : '3. Fase Final (Semis e Finais)',
+                    label: is15Format
+                      ? 'Semifinais, 5º/6º, 3º/4º e Final'
+                      : hasSeedTags
+                        ? 'Semifinais, 3º Lugar e Final'
+                        : '3. Fase Final (Semis e Finais)',
                   },
                 ]
                 : []),
@@ -829,8 +888,11 @@ export function BracketDashboard({
                         onSkipOptionalMatch={onSkipOptionalMatch}
                       />
                     ))}
-                    {is12DoubleElim && blockNum === 1 && (
-                      <DirectSecondRoundCard teams={tournament.teams} />
+                    {directPassSize && blockNum === 1 && (
+                      <DirectSecondRoundCard
+                        teams={tournament.teams}
+                        bracketSize={directPassSize}
+                      />
                     )}
                   </div>
                 </section>
@@ -1081,7 +1143,11 @@ export function BracketDashboard({
                 subtitle={
                   is12DoubleElim
                     ? 'D1 a D8 na 1ª Rodada • D9 a D12 entram na 2ª Rodada • 1ª derrota segue para a Repescagem'
-                    : '1ª derrota transfere para a Repescagem'
+                    : is14Format
+                      ? 'D1 a D12 na 1ª Rodada • D13 e D14 entram na 2ª Rodada • 1ª derrota segue para a Repescagem'
+                      : is15Format
+                        ? '14 duplas na 1ª Rodada (01–06 e 6A) • D1 entra no Jogo 07 • 1ª derrota segue para a Repescagem'
+                        : '1ª derrota transfere para a Repescagem'
                 }
                 badgeClass="bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
                 rounds={bracket.winnersRounds}
@@ -1089,7 +1155,7 @@ export function BracketDashboard({
                 scoringMode={tournament.sport.scoringMode}
                 isFutevolei={isFutevolei}
                 readOnly={readOnly}
-                show12TeamByeCard={is12DoubleElim}
+                directPassSize={directPassSize}
                 padTwoDigits={hasSeedTags}
                 allowCorrection={allowCorrection}
                 seedCodeById={seedCodeById}
@@ -1098,7 +1164,7 @@ export function BracketDashboard({
               />
             )}
 
-          {!is12DoubleElim &&
+          {!isSequentialSeededLayout &&
             ((!is16Format && filter === 'all') || filter === 'finals') &&
             finalsRounds.length > 0 && (
               <BracketSection
@@ -1129,7 +1195,11 @@ export function BracketDashboard({
                 subtitle={
                   is12DoubleElim
                     ? 'Jogos 09 a 14 e 17 a 18 • Derrota na repescagem elimina a dupla'
-                    : 'Cruzamento anti-revanche • Derrota elimina'
+                    : is14Format
+                      ? 'Jogos 11 a 16 e 19 a 22 • P1 → Jogo 16, P6 → Jogo 13 • Derrota elimina a dupla'
+                      : is15Format
+                        ? 'Jogos 11, 12, 12A, 13 a 16 e 19 a 22 • Perdedores dos Jogos 21 e 22 disputam 5º e 6º lugar'
+                        : 'Cruzamento anti-revanche • Derrota elimina'
                 }
                 badgeClass="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
                 rounds={bracket.losersRounds}
@@ -1137,7 +1207,7 @@ export function BracketDashboard({
                 scoringMode={tournament.sport.scoringMode}
                 isFutevolei={isFutevolei}
                 readOnly={readOnly}
-                reverseColumnsOnDesktop={bracket.isHybridGraph && !is12DoubleElim}
+                reverseColumnsOnDesktop={bracket.isHybridGraph && !isSequentialSeededLayout}
                 padTwoDigits={hasSeedTags}
                 allowCorrection={allowCorrection}
                 seedCodeById={seedCodeById}
@@ -1147,10 +1217,20 @@ export function BracketDashboard({
               />
             )}
 
-          {is12DoubleElim && (filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
+          {isSequentialSeededLayout && (filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
             <BracketSection
-              title="Semifinais, Terceiro Lugar e Grande Final"
-              subtitle="Jogos 19 a 22 • Confrontos decisivos em jogo único (sem segunda final)"
+              title={
+                is15Format
+                  ? 'Semifinais, 5º/6º Lugar, 3º/4º Lugar e Grande Final'
+                  : 'Semifinais, Terceiro Lugar e Grande Final'
+              }
+              subtitle={
+                is15Format
+                  ? 'Jogos 23 a 27 • Disputa de 5º/6º (Jogo 25), 3º/4º (Jogo 26) e Grande Final única (Jogo 27)'
+                  : is14Format
+                    ? 'Jogos 23 a 26 • Semifinais A e B, 3º/4º Lugar e Grande Final única (sem segunda final)'
+                    : 'Jogos 19 a 22 • Confrontos decisivos em jogo único (sem segunda final)'
+              }
               badgeClass="bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800"
               rounds={finalsRounds}
               teams={tournament.teams}
@@ -1165,12 +1245,12 @@ export function BracketDashboard({
             />
           )}
 
-          {/* Lista de Duplas Eliminadas (12 e 16 duplas) */}
+          {/* Lista de Duplas Eliminadas (12, 14, 15 e 16 duplas) */}
           {hasSeedTags && (
             <section className="rounded-2xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-slate-800 p-3.5 sm:p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-                  Duplas Eliminadas ({bracket.eliminated.length}/{is16Format ? 12 : 8})
+                  Duplas Eliminadas ({bracket.eliminated.length}/{expectedEliminatedCount})
                 </span>
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                   Atualizado automaticamente após cada jogo da repescagem
@@ -1200,9 +1280,9 @@ export function BracketDashboard({
                             {tm?.name ?? 'Dupla'}
                           </span>
                         </div>
-                        {rec.matchNumber && (
+                        {(rec.matchCode || rec.matchNumber) && (
                           <span className="text-[10px] font-extrabold text-rose-600 dark:text-rose-400 shrink-0">
-                            Jogo {formatMatchCode(rec.matchNumber, true)}
+                            Jogo {formatMatchCode(rec.matchNumber ?? 0, true, false, rec.matchCode)}
                           </span>
                         )}
                       </div>
@@ -1369,7 +1449,13 @@ export function BracketDashboard({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  Jogo {formatMatchCode(directPickMatch.matchNumber, hasSeedTags)}
+                  Jogo{' '}
+                  {formatMatchCode(
+                    directPickMatch.matchNumber,
+                    hasSeedTags,
+                    directPickMatch.isConditionalReset,
+                    directPickMatch.matchCode,
+                  )}
                   {directPickMatch.stageLabel ? ` • ${directPickMatch.stageLabel}` : ''}
                 </p>
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">

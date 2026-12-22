@@ -80,6 +80,7 @@ function makeEmptySets(sport: SportConfig): SetScore[] {
 
 function createMatchObject(params: {
   matchNumber: number;
+  matchCode?: string;
   side: Match['side'];
   roundIndex: number;
   stageLabel?: string;
@@ -96,8 +97,8 @@ function createMatchObject(params: {
   nextWinnerSlot?: 'A' | 'B';
   nextLoserMatchNumber?: number;
   nextLoserSlot?: 'A' | 'B';
-  placementOnWin?: 1 | 3;
-  placementOnLoss?: 2 | 3 | 4;
+  placementOnWin?: 1 | 3 | 5;
+  placementOnLoss?: 2 | 3 | 4 | 6;
   isConditionalReset?: boolean;
   resetFromMatchNumber?: number;
   isOptionalMatch?: boolean;
@@ -110,6 +111,7 @@ function createMatchObject(params: {
   return {
     id: createId('m'),
     matchNumber: params.matchNumber,
+    matchCode: params.matchCode,
     side: params.side,
     roundIndex: params.roundIndex,
     stageLabel: params.stageLabel,
@@ -147,6 +149,7 @@ function createMatchObject(params: {
 
 interface HybridNodeSpec {
   matchNumber: number;
+  matchCode?: string;
   side: 'winners' | 'losers' | 'finals';
   roundIndex: number;
   roundName: string;
@@ -162,8 +165,8 @@ interface HybridNodeSpec {
   nextWinnerSlot?: 'A' | 'B';
   nextLoserMatchNumber?: number;
   nextLoserSlot?: 'A' | 'B';
-  placementOnWin?: 1 | 3;
-  placementOnLoss?: 2 | 3 | 4;
+  placementOnWin?: 1 | 3 | 5;
+  placementOnLoss?: 2 | 3 | 4 | 6;
   isConditionalReset?: boolean;
   resetFromMatchNumber?: number;
   isOptionalMatch?: boolean;
@@ -1864,6 +1867,254 @@ const HYBRID_13_SPECS: HybridNodeSpec[] = buildCompactHybridSpecs([
   ...finalFour(21, 6, ['V10', 'V20'], ['V11', 'V19']),
 ]);
 
+interface StringCodedHybridDef {
+  jogo: string;
+  side: 'winners' | 'losers' | 'finals';
+  round: number;
+  roundName: string;
+  stage: string;
+  block: number;
+  a: string;
+  b: string;
+  place?: 'final' | 'third' | 'fifth';
+}
+
+function normalizeMatchCodeKey(raw: string): string {
+  const trimmed = raw.trim().toUpperCase();
+  return /^\d+$/.test(trimmed) ? String(Number(trimmed)) : trimmed;
+}
+
+function formatDisplayMatchCode(raw: string): string {
+  const trimmed = raw.trim().toUpperCase();
+  return /^\d+$/.test(trimmed) ? String(Number(trimmed)).padStart(2, '0') : trimmed;
+}
+
+function buildStringCodedHybridSpecs(
+  size: number,
+  defs: ReadonlyArray<StringCodedHybridDef>,
+): HybridNodeSpec[] {
+  const indexed = defs.map((d, idx) => ({
+    ...d,
+    seqNumber: idx + 1,
+    key: normalizeMatchCodeKey(d.jogo),
+    displayCode: formatDisplayMatchCode(d.jogo),
+  }));
+
+  const byKey = new Map(indexed.map((d) => [d.key, d]));
+  const winnerDest = new Map<
+    string,
+    { matchNumber: number; displayCode: string; slot: 'A' | 'B' }
+  >();
+  const loserDest = new Map<
+    string,
+    { matchNumber: number; displayCode: string; slot: 'A' | 'B' }
+  >();
+  const seenEntries = new Set<number>();
+
+  for (const d of indexed) {
+    (['a', 'b'] as const).forEach((slotKey) => {
+      const token = d[slotKey].trim().toUpperCase();
+      const entryMatch = token.match(/^D(\d+)$/);
+      if (entryMatch) {
+        const entryIdx = Number(entryMatch[1]) - 1;
+        if (entryIdx < 0 || entryIdx >= size || seenEntries.has(entryIdx)) {
+          throw new Error(`Hybrid ${size}: invalid or duplicate entry ${token}`);
+        }
+        seenEntries.add(entryIdx);
+        return;
+      }
+
+      const refMatch = token.match(/^([VP])(.+)$/);
+      if (!refMatch) {
+        throw new Error(`Hybrid ${size}: unrecognized slot reference ${token}`);
+      }
+      const kind = refMatch[1];
+      const fromKey = normalizeMatchCodeKey(refMatch[2]);
+      if (!byKey.has(fromKey)) {
+        throw new Error(`Hybrid ${size}: unknown match reference ${token}`);
+      }
+      const destMap = kind === 'V' ? winnerDest : loserDest;
+      if (destMap.has(fromKey)) {
+        throw new Error(`Hybrid ${size}: outcome ${token} routed twice`);
+      }
+      destMap.set(fromKey, {
+        matchNumber: d.seqNumber,
+        displayCode: d.displayCode,
+        slot: slotKey === 'a' ? 'A' : 'B',
+      });
+    });
+  }
+
+  if (seenEntries.size !== size) {
+    throw new Error(
+      `Hybrid ${size}: expected ${size} distinct initial entries, found ${seenEntries.size}`,
+    );
+  }
+
+  const parseEntryIndex = (token: string): number | undefined => {
+    const m = token.trim().toUpperCase().match(/^D(\d+)$/);
+    return m ? Number(m[1]) - 1 : undefined;
+  };
+
+  return indexed.map((d) => {
+    const w = winnerDest.get(d.key);
+    const l = loserDest.get(d.key);
+    let destWinnerLabel = w ? `V${d.key} → Jogo ${w.displayCode}` : '';
+    let destLoserLabel = l ? `P${d.key} → Jogo ${l.displayCode}` : 'Eliminado';
+    let placementOnWin: 1 | 3 | 5 | undefined;
+    let placementOnLoss: 2 | 3 | 4 | 6 | undefined;
+
+    if (d.place === 'final') {
+      destWinnerLabel = 'Campeão';
+      destLoserLabel = 'Vice-campeão';
+      placementOnWin = 1;
+      placementOnLoss = 2;
+    } else if (d.place === 'third') {
+      destWinnerLabel = '3º Lugar';
+      destLoserLabel = '4º Lugar';
+      placementOnWin = 3;
+      placementOnLoss = 4;
+    } else if (d.place === 'fifth') {
+      destWinnerLabel = '5º Lugar';
+      destLoserLabel = '6º Lugar';
+      placementOnWin = 5;
+      placementOnLoss = 6;
+    }
+
+    return {
+      matchNumber: d.seqNumber,
+      matchCode: d.displayCode,
+      side: d.side,
+      roundIndex: d.round,
+      roundName: d.roundName,
+      stageLabel: d.stage,
+      blockNumber: d.block,
+      entryAIndex: parseEntryIndex(d.a),
+      entryBIndex: parseEntryIndex(d.b),
+      slotALabel: d.a.trim().toUpperCase(),
+      slotBLabel: d.b.trim().toUpperCase(),
+      destWinnerLabel,
+      destLoserLabel,
+      nextWinnerMatchNumber: w?.matchNumber,
+      nextWinnerSlot: w?.slot,
+      nextLoserMatchNumber: l?.matchNumber,
+      nextLoserSlot: l?.slot,
+      placementOnWin,
+      placementOnLoss,
+    };
+  });
+}
+
+/**
+ * Tabela Exclusiva e Independente — 14 Duplas (26 Jogos, Dupla Eliminatória)
+ * - 12 duplas na 1ª rodada (D1..D12 nos Jogos 01..06)
+ * - 2 duplas com passagem direta: D13 (1º Ranking → Jogo 07) e D14 (2º Ranking → Jogo 10)
+ * - Cruzamentos especiais obrigatórios: P1 → Jogo 16, P6 → Jogo 13, P17 → Jogo 22, P18 → Jogo 21,
+ *   Semifinal A (Jogo 23: V17 x V21), Semifinal B (Jogo 24: V18 x V22), 3º/4º (Jogo 25), Final única (Jogo 26)
+ */
+const HYBRID_14_SPECS: HybridNodeSpec[] = buildStringCodedHybridSpecs(14, [
+  // Chave Principal — Primeira Rodada (Jogos 01 a 06)
+  { jogo: '1', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D1', b: 'D2' },
+  { jogo: '2', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D3', b: 'D4' },
+  { jogo: '3', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D5', b: 'D6' },
+  { jogo: '4', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D7', b: 'D8' },
+  { jogo: '5', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D9', b: 'D10' },
+  { jogo: '6', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D11', b: 'D12' },
+
+  // Chave Principal — Segunda Rodada (Jogos 07 a 10)
+  { jogo: '7', side: W, round: 1, roundName: 'Chave Principal — 2ª Rodada', stage: 'Chave Principal • 2ª Rodada', block: 2, a: 'D13', b: 'V1' },
+  { jogo: '8', side: W, round: 1, roundName: 'Chave Principal — 2ª Rodada', stage: 'Chave Principal • 2ª Rodada', block: 2, a: 'V2', b: 'V3' },
+  { jogo: '9', side: W, round: 1, roundName: 'Chave Principal — 2ª Rodada', stage: 'Chave Principal • 2ª Rodada', block: 2, a: 'V4', b: 'V5' },
+  { jogo: '10', side: W, round: 1, roundName: 'Chave Principal — 2ª Rodada', stage: 'Chave Principal • 2ª Rodada', block: 2, a: 'V6', b: 'D14' },
+
+  // Repescagem — Primeira Rodada (Jogos 11 e 12)
+  { jogo: '11', side: L, round: 0, roundName: 'Repescagem — 1ª Rodada', stage: 'Repescagem • 1ª Rodada', block: 2, a: 'P5', b: 'P4' },
+  { jogo: '12', side: L, round: 0, roundName: 'Repescagem — 1ª Rodada', stage: 'Repescagem • 1ª Rodada', block: 2, a: 'P3', b: 'P2' },
+
+  // Repescagem — Segunda Rodada (Jogos 13 a 16)
+  { jogo: '13', side: L, round: 1, roundName: 'Repescagem — 2ª Rodada', stage: 'Repescagem • 2ª Rodada', block: 3, a: 'P6', b: 'P7' },
+  { jogo: '14', side: L, round: 1, roundName: 'Repescagem — 2ª Rodada', stage: 'Repescagem • 2ª Rodada', block: 3, a: 'V11', b: 'P8' },
+  { jogo: '15', side: L, round: 1, roundName: 'Repescagem — 2ª Rodada', stage: 'Repescagem • 2ª Rodada', block: 3, a: 'V12', b: 'P9' },
+  { jogo: '16', side: L, round: 1, roundName: 'Repescagem — 2ª Rodada', stage: 'Repescagem • 2ª Rodada', block: 3, a: 'P1', b: 'P10' },
+
+  // Chave Principal — Classificação às Semifinais (Jogos 17 e 18)
+  { jogo: '17', side: W, round: 2, roundName: 'Chave Principal — Classificação às Semifinais', stage: 'Classificação às Semifinais', block: 3, a: 'V7', b: 'V8' },
+  { jogo: '18', side: W, round: 2, roundName: 'Chave Principal — Classificação às Semifinais', stage: 'Classificação às Semifinais', block: 3, a: 'V9', b: 'V10' },
+
+  // Continuação da Repescagem (Jogos 19 e 20)
+  { jogo: '19', side: L, round: 2, roundName: 'Continuação da Repescagem', stage: 'Continuação da Repescagem', block: 4, a: 'V13', b: 'V14' },
+  { jogo: '20', side: L, round: 2, roundName: 'Continuação da Repescagem', stage: 'Continuação da Repescagem', block: 4, a: 'V15', b: 'V16' },
+
+  // Última Rodada da Repescagem (Jogos 21 e 22)
+  { jogo: '21', side: L, round: 3, roundName: 'Última Rodada da Repescagem', stage: 'Última Rodada da Repescagem', block: 5, a: 'P18', b: 'V19' },
+  { jogo: '22', side: L, round: 3, roundName: 'Última Rodada da Repescagem', stage: 'Última Rodada da Repescagem', block: 5, a: 'P17', b: 'V20' },
+
+  // Semifinais (Jogos 23 e 24)
+  { jogo: '23', side: F, round: 0, roundName: 'Semifinais', stage: 'Semifinal A', block: 6, a: 'V17', b: 'V21' },
+  { jogo: '24', side: F, round: 0, roundName: 'Semifinais', stage: 'Semifinal B', block: 6, a: 'V18', b: 'V22' },
+
+  // Disputa de Terceiro Lugar (Jogo 25) e Grande Final (Jogo 26)
+  { jogo: '25', side: F, round: 1, roundName: '3º Lugar e Grande Final', stage: 'Disputa de Terceiro Lugar', block: 7, a: 'P23', b: 'P24', place: 'third' },
+  { jogo: '26', side: F, round: 1, roundName: '3º Lugar e Grande Final', stage: 'Grande Final', block: 7, a: 'V23', b: 'V24', place: 'final' },
+]);
+
+/**
+ * Tabela Exclusiva e Independente — 15 Duplas (29 Partidas: 01..27 + 6A e 12A)
+ * - 14 duplas na 1ª rodada (Jogos 01..06 e 6A), D1 (1º Ranking) entra diretamente no Jogo 07
+ * - Perdedores dos Jogos 21 e 22 avançam automaticamente para o Jogo 25 (Disputa de 5º e 6º Lugar)
+ * - Jogo 26 define 3º e 4º Lugar; Jogo 27 define Campeão e Vice-campeão (final única)
+ */
+const TABELA_15_DEFS: ReadonlyArray<StringCodedHybridDef> = [
+  // Chave Principal — Primeira Rodada (Jogos 01 a 06 e 6A)
+  { jogo: '1', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D9', b: 'D5' },
+  { jogo: '2', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D6', b: 'D10' },
+  { jogo: '3', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D13', b: 'D4' },
+  { jogo: '4', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D3', b: 'D14' },
+  { jogo: '5', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D11', b: 'D7' },
+  { jogo: '6', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D8', b: 'D12' },
+  { jogo: '6A', side: W, round: 0, roundName: 'Chave Principal — 1ª Rodada', stage: 'Chave Principal • 1ª Rodada', block: 1, a: 'D15', b: 'D2' },
+
+  // Chave Principal — Segunda Rodada (Jogos 07 a 10)
+  { jogo: '7', side: W, round: 1, roundName: 'Chave Principal — 2ª Rodada', stage: 'Chave Principal • 2ª Rodada', block: 2, a: 'D1', b: 'V1' },
+  { jogo: '8', side: W, round: 1, roundName: 'Chave Principal — 2ª Rodada', stage: 'Chave Principal • 2ª Rodada', block: 2, a: 'V2', b: 'V3' },
+  { jogo: '9', side: W, round: 1, roundName: 'Chave Principal — 2ª Rodada', stage: 'Chave Principal • 2ª Rodada', block: 2, a: 'V4', b: 'V5' },
+  { jogo: '10', side: W, round: 1, roundName: 'Chave Principal — 2ª Rodada', stage: 'Chave Principal • 2ª Rodada', block: 2, a: 'V6', b: 'V6A' },
+
+  // Repescagem — Primeira Rodada (Jogos 11, 12 e 12A)
+  { jogo: '11', side: L, round: 0, roundName: 'Repescagem — 1ª Rodada', stage: 'Repescagem • 1ª Rodada', block: 2, a: 'P5', b: 'P4' },
+  { jogo: '12', side: L, round: 0, roundName: 'Repescagem — 1ª Rodada', stage: 'Repescagem • 1ª Rodada', block: 2, a: 'P3', b: 'P2' },
+  { jogo: '12A', side: L, round: 0, roundName: 'Repescagem — 1ª Rodada', stage: 'Repescagem • 1ª Rodada', block: 2, a: 'P6', b: 'P6A' },
+
+  // Repescagem — Segunda Rodada (Jogos 13 a 16)
+  { jogo: '13', side: L, round: 1, roundName: 'Repescagem — 2ª Rodada', stage: 'Repescagem • 2ª Rodada', block: 3, a: 'V12A', b: 'P7' },
+  { jogo: '14', side: L, round: 1, roundName: 'Repescagem — 2ª Rodada', stage: 'Repescagem • 2ª Rodada', block: 3, a: 'V11', b: 'P8' },
+  { jogo: '15', side: L, round: 1, roundName: 'Repescagem — 2ª Rodada', stage: 'Repescagem • 2ª Rodada', block: 3, a: 'V12', b: 'P9' },
+  { jogo: '16', side: L, round: 1, roundName: 'Repescagem — 2ª Rodada', stage: 'Repescagem • 2ª Rodada', block: 3, a: 'P1', b: 'P10' },
+
+  // Chave Principal — Classificação às Semifinais (Jogos 17 e 18)
+  { jogo: '17', side: W, round: 2, roundName: 'Chave Principal — Classificação às Semifinais', stage: 'Classificação às Semifinais', block: 3, a: 'V7', b: 'V8' },
+  { jogo: '18', side: W, round: 2, roundName: 'Chave Principal — Classificação às Semifinais', stage: 'Classificação às Semifinais', block: 3, a: 'V9', b: 'V10' },
+
+  // Continuação da Repescagem (Jogos 19 e 20)
+  { jogo: '19', side: L, round: 2, roundName: 'Continuação da Repescagem', stage: 'Continuação da Repescagem', block: 4, a: 'V13', b: 'V14' },
+  { jogo: '20', side: L, round: 2, roundName: 'Continuação da Repescagem', stage: 'Continuação da Repescagem', block: 4, a: 'V15', b: 'V16' },
+
+  // Última Rodada da Repescagem (Jogos 21 e 22 — perdedores disputam 5º e 6º no Jogo 25)
+  { jogo: '21', side: L, round: 3, roundName: 'Última Rodada da Repescagem', stage: 'Última Rodada da Repescagem', block: 5, a: 'P18', b: 'V19' },
+  { jogo: '22', side: L, round: 3, roundName: 'Última Rodada da Repescagem', stage: 'Última Rodada da Repescagem', block: 5, a: 'P17', b: 'V20' },
+
+  // Semifinais (Jogos 23 e 24)
+  { jogo: '23', side: F, round: 0, roundName: 'Semifinais', stage: 'Semifinal A', block: 6, a: 'V17', b: 'V21' },
+  { jogo: '24', side: F, round: 0, roundName: 'Semifinais', stage: 'Semifinal B', block: 6, a: 'V18', b: 'V22' },
+
+  // Disputas Finais: 5º e 6º Lugar (Jogo 25), 3º e 4º Lugar (Jogo 26) e Grande Final (Jogo 27)
+  { jogo: '25', side: F, round: 1, roundName: '5º/6º, 3º/4º e Grande Final', stage: 'Disputa de 5º e 6º Lugar', block: 7, a: 'P21', b: 'P22', place: 'fifth' },
+  { jogo: '26', side: F, round: 1, roundName: '5º/6º, 3º/4º e Grande Final', stage: 'Disputa de 3º e 4º Lugar', block: 7, a: 'P23', b: 'P24', place: 'third' },
+  { jogo: '27', side: F, round: 1, roundName: '5º/6º, 3º/4º e Grande Final', stage: 'Grande Final', block: 7, a: 'V23', b: 'V24', place: 'final' },
+];
+
+const HYBRID_15_SPECS: HybridNodeSpec[] = buildStringCodedHybridSpecs(15, TABELA_15_DEFS);
+
 function buildEntrySlots(teamIds: string[], size: number): Array<string | 'BYE'> {
   if (teamIds.length === size) {
     return [...teamIds];
@@ -1904,6 +2155,7 @@ function buildHybridBracketState(
 
     return createMatchObject({
       matchNumber: spec.matchNumber,
+      matchCode: spec.matchCode,
       side: spec.side,
       roundIndex: spec.roundIndex,
       stageLabel: spec.stageLabel,
@@ -2142,6 +2394,7 @@ function propagateHybridBracket(tournament: Tournament): Tournament {
     roundIndex: number;
     side: 'winners' | 'losers' | 'finals';
     matchNumber: number;
+    matchCode?: string;
     prevOrder?: number;
     finishedAt: number;
   }> = [];
@@ -2150,6 +2403,8 @@ function propagateHybridBracket(tournament: Tournament): Tournament {
   let runnerUpId: string | undefined;
   let thirdPlaceId: string | undefined;
   let fourthPlaceId: string | undefined;
+  let fifthPlaceId: string | undefined;
+  let sixthPlaceId: string | undefined;
 
   for (const m of allMatches) {
     if (m.status !== 'finished') {
@@ -2190,6 +2445,7 @@ function propagateHybridBracket(tournament: Tournament): Tournament {
         roundIndex: m.roundIndex,
         side: m.side === 'king_of_court' ? 'losers' : m.side,
         matchNumber: m.matchNumber,
+        matchCode: m.matchCode,
         prevOrder: previousOrderByKey.get(`${m.loserId}:${m.matchNumber}`),
         finishedAt: m.finishedAt ?? 0,
       });
@@ -2200,6 +2456,8 @@ function propagateHybridBracket(tournament: Tournament): Tournament {
     if (m.placementOnWin === 3 && m.winnerId) thirdPlaceId = m.winnerId;
     if (m.placementOnLoss === 3 && m.loserId) thirdPlaceId = m.loserId;
     if (m.placementOnLoss === 4 && m.loserId) fourthPlaceId = m.loserId;
+    if (m.placementOnWin === 5 && m.winnerId) fifthPlaceId = m.winnerId;
+    if (m.placementOnLoss === 6 && m.loserId) sixthPlaceId = m.loserId;
   }
 
   elimCandidates.sort((a, b) => {
@@ -2222,6 +2480,7 @@ function propagateHybridBracket(tournament: Tournament): Tournament {
       roundIndex: c.roundIndex,
       side: c.side,
       matchNumber: c.matchNumber,
+      matchCode: c.matchCode,
       order: eliminated.length + 1,
     });
   }
@@ -2246,6 +2505,8 @@ function propagateHybridBracket(tournament: Tournament): Tournament {
     runnerUpId,
     thirdPlaceId,
     fourthPlaceId,
+    fifthPlaceId,
+    sixthPlaceId,
     bracket: {
       ...bracket,
       winnersRounds,
@@ -2342,6 +2603,44 @@ function buildDynamicBracketRound(params: {
   };
 }
 
+function orderTeamsFor14Format(teams: Team[], shouldShuffle: boolean): Team[] {
+  const hasRanking = teams.some((t) => typeof t.seed === 'number' && t.seed >= 1);
+  if (!hasRanking) {
+    return shouldShuffle ? shuffleArray(teams) : [...teams];
+  }
+  const sortedByRank = [...teams].sort(
+    (a, b) => (a.seed ?? Number.MAX_SAFE_INTEGER) - (b.seed ?? Number.MAX_SAFE_INTEGER),
+  );
+  const rank1 = sortedByRank[0];
+  const rank2 = sortedByRank[1];
+  const rest = sortedByRank.slice(2);
+  const d1ToD12 = shouldShuffle ? shuffleArray(rest) : rest;
+  // D13 = 1º Ranking (Jogo 07), D14 = 2º Ranking (Jogo 10)
+  return [...d1ToD12, rank1, rank2];
+}
+
+function orderTeamsFor15Format(teams: Team[], shouldShuffle: boolean): Team[] {
+  const hasRanking = teams.some((t) => typeof t.seed === 'number' && t.seed >= 1);
+  if (!hasRanking) {
+    return shouldShuffle ? shuffleArray(teams) : [...teams];
+  }
+  const sortedByRank = [...teams].sort(
+    (a, b) => (a.seed ?? Number.MAX_SAFE_INTEGER) - (b.seed ?? Number.MAX_SAFE_INTEGER),
+  );
+  const top4 = sortedByRank.slice(0, 4); // D1..D4 = 1º ao 4º Ranking
+  const pot5To8 = shouldShuffle
+    ? shuffleArray(sortedByRank.slice(4, 8))
+    : sortedByRank.slice(4, 8);
+  const pot9To12 = shouldShuffle
+    ? shuffleArray(sortedByRank.slice(8, 12))
+    : sortedByRank.slice(8, 12);
+  const pot13To14 = shouldShuffle
+    ? shuffleArray(sortedByRank.slice(12, 14))
+    : sortedByRank.slice(12, 14);
+  const d15 = sortedByRank.slice(14, 15);
+  return [...top4, ...pot5To8, ...pot9To12, ...pot13To14, ...d15];
+}
+
 export function startTournament(
   tournament: Tournament,
   options?: { shuffle?: boolean },
@@ -2350,17 +2649,24 @@ export function startTournament(
     throw new Error('É necessário cadastrar pelo menos 2 times para iniciar.');
   }
 
-  // Para 12 e 16 duplas (D1..D12 / D1..D16), respeita a opção de sorteio inicial; demais formatos de Futevôlei mantêm sequência fixa
-  const shouldShuffle =
-      (tournament.teams.length === 12 || tournament.teams.length === 16) &&
-      tournament.format === 'bracket'
-      ? Boolean(options?.shuffle)
-      : tournament.sport.id === 'futevolei'
-        ? false
-        : Boolean(options?.shuffle);
-  const orderedTeams = shouldShuffle
-    ? shuffleArray(tournament.teams)
-    : [...tournament.teams];
+  // Para 12, 14, 15 e 16 duplas (D1..DN), respeita a opção de sorteio inicial; demais formatos de Futevôlei mantêm sequência fixa
+  const isSeededDFormat =
+    tournament.format === 'bracket' &&
+    [12, 14, 15, 16].includes(tournament.teams.length);
+  const shouldShuffle = isSeededDFormat
+    ? Boolean(options?.shuffle)
+    : tournament.sport.id === 'futevolei'
+      ? false
+      : Boolean(options?.shuffle);
+
+  const orderedTeams =
+    tournament.format === 'bracket' && tournament.teams.length === 14
+      ? orderTeamsFor14Format(tournament.teams, shouldShuffle)
+      : tournament.format === 'bracket' && tournament.teams.length === 15
+        ? orderTeamsFor15Format(tournament.teams, shouldShuffle)
+        : shouldShuffle
+          ? shuffleArray(tournament.teams)
+          : [...tournament.teams];
   const teamIds = orderedTeams.map((t) => t.id);
   const now = Date.now();
 
@@ -2397,12 +2703,14 @@ export function startTournament(
       runnerUpId: undefined,
       thirdPlaceId: undefined,
       fourthPlaceId: undefined,
+      fifthPlaceId: undefined,
+      sixthPlaceId: undefined,
       bracket: undefined,
       kingOfCourt,
     };
   }
 
-  // Exact Hybrid Fixed Graphs for 4, 5, 6, 8, 12, and 16 teams (zero ghost slots / zero undeserved BYEs)
+  // Exact Hybrid Fixed Graphs for 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, and 16 teams
   const hybridMap: Record<number, HybridNodeSpec[]> = {
     4: HYBRID_4_SPECS,
     5: HYBRID_5_SPECS,
@@ -2413,6 +2721,8 @@ export function startTournament(
     11: HYBRID_11_SPECS,
     12: HYBRID_12_SPECS,
     13: HYBRID_13_SPECS,
+    14: HYBRID_14_SPECS,
+    15: HYBRID_15_SPECS,
     16: HYBRID_16_SPECS,
   };
   const exactSpecs = hybridMap[teamIds.length];
@@ -2436,6 +2746,8 @@ export function startTournament(
       runnerUpId: undefined,
       thirdPlaceId: undefined,
       fourthPlaceId: undefined,
+      fifthPlaceId: undefined,
+      sixthPlaceId: undefined,
       bracket,
       kingOfCourt: undefined,
     };
@@ -2917,6 +3229,8 @@ export function resetTournament(
       runnerUpId: undefined,
       thirdPlaceId: undefined,
       fourthPlaceId: undefined,
+      fifthPlaceId: undefined,
+      sixthPlaceId: undefined,
       bracket: undefined,
       kingOfCourt: undefined,
     };
@@ -2932,6 +3246,8 @@ export function resetTournament(
         runnerUpId: undefined,
         thirdPlaceId: undefined,
         fourthPlaceId: undefined,
+        fifthPlaceId: undefined,
+        sixthPlaceId: undefined,
       },
       { shuffle: false },
     );
@@ -2946,6 +3262,8 @@ export function resetTournament(
     runnerUpId: undefined,
     thirdPlaceId: undefined,
     fourthPlaceId: undefined,
+    fifthPlaceId: undefined,
+    sixthPlaceId: undefined,
     bracket: undefined,
     kingOfCourt: undefined,
   };
@@ -3032,6 +3350,8 @@ export function computeStandings(tournament: Tournament): TeamStanding[] {
   const runnerId = tournament.runnerUpId ?? tournament.bracket?.losersChampionId;
   const thirdId = tournament.thirdPlaceId;
   const fourthId = tournament.fourthPlaceId;
+  const fifthId = tournament.fifthPlaceId;
+  const sixthId = tournament.sixthPlaceId;
 
   const standings: TeamStanding[] = tournament.teams.map((team) => {
     const s = statsMap.get(team.id)!;
@@ -3045,6 +3365,10 @@ export function computeStandings(tournament: Tournament): TeamStanding[] {
       statusLabel = '3º Lugar';
     } else if (fourthId === team.id) {
       statusLabel = '4º Lugar';
+    } else if (fifthId === team.id) {
+      statusLabel = '5º Lugar';
+    } else if (sixthId === team.id) {
+      statusLabel = '6º Lugar';
     } else if (elimOrder.has(team.id)) {
       statusLabel = 'Eliminado';
     } else if (tournament.status === 'finished') {
@@ -3072,6 +3396,8 @@ export function computeStandings(tournament: Tournament): TeamStanding[] {
     if (id === runnerId) return 2;
     if (id === thirdId) return 3;
     if (id === fourthId) return 4;
+    if (id === fifthId) return 5;
+    if (id === sixthId) return 6;
     return 999;
   };
 

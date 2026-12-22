@@ -45,6 +45,12 @@ export function buildWhatsappSummary(tournament: Tournament): string {
   if (tournament.fourthPlaceId && standings[3]) {
     lines.push(`🏅 *4º Lugar:* ${fmtTeam(standings[3].team.emblem, standings[3].team.name)}`);
   }
+  if (tournament.fifthPlaceId && standings[4]) {
+    lines.push(`🎖️ *5º Lugar:* ${fmtTeam(standings[4].team.emblem, standings[4].team.name)}`);
+  }
+  if (tournament.sixthPlaceId && standings[5]) {
+    lines.push(`🎖️ *6º Lugar:* ${fmtTeam(standings[5].team.emblem, standings[5].team.name)}`);
+  }
 
   if (tournament.sport.trackPlayerGoals && scorers.length > 0) {
     lines.push('');

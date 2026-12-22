@@ -89,6 +89,15 @@ export function PublicWatchScreen({
   const thirdPlace = tournament.thirdPlaceId
     ? standings.find((s) => s.team.id === tournament.thirdPlaceId)
     : undefined;
+  const fourthPlace = tournament.fourthPlaceId
+    ? standings.find((s) => s.team.id === tournament.fourthPlaceId)
+    : undefined;
+  const fifthPlace = tournament.fifthPlaceId
+    ? standings.find((s) => s.team.id === tournament.fifthPlaceId)
+    : undefined;
+  const sixthPlace = tournament.sixthPlaceId
+    ? standings.find((s) => s.team.id === tournament.sixthPlaceId)
+    : undefined;
 
   const statusLabel =
     tournament.status === 'finished'
@@ -146,6 +155,21 @@ export function PublicWatchScreen({
                 {thirdPlace && (
                   <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
                     3º Lugar: {thirdPlace.team.name}
+                  </div>
+                )}
+                {fourthPlace && (
+                  <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
+                    4º Lugar: {fourthPlace.team.name}
+                  </div>
+                )}
+                {fifthPlace && (
+                  <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
+                    5º Lugar: {fifthPlace.team.name}
+                  </div>
+                )}
+                {sixthPlace && (
+                  <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
+                    6º Lugar: {sixthPlace.team.name}
                   </div>
                 )}
               </div>

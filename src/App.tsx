@@ -503,7 +503,9 @@ export function App() {
       case 'live_match':
         return {
           title: activeTournament?.name ?? 'Partida ao Vivo',
-          subtitle: activeMatch ? `Placar • Jogo ${activeMatch.matchNumber}` : 'Ao Vivo',
+          subtitle: activeMatch
+            ? `Placar • Jogo ${activeMatch.matchCode ?? activeMatch.matchNumber}`
+            : 'Ao Vivo',
         };
       case 'results':
         return {
