@@ -454,25 +454,38 @@ export function TeamsScreen({
       {/* Sticky Start Bar */}
       <div className="fixed bottom-0 inset-x-0 z-20 p-4 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-amber-200 dark:border-slate-800">
         <div className="max-w-3xl mx-auto flex items-center gap-3">
-          {!isFutevolei && (
-            <button
-              type="button"
-              onClick={() => setShuffleOnStart((s) => !s)}
-              className={`h-14 px-4 rounded-2xl border-2 font-bold text-xs flex items-center gap-2 shrink-0 transition ${shuffleOnStart
-                ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                : 'border-slate-200 dark:border-slate-700 text-slate-500'
-                }`}
-            >
-              <Shuffle className="w-4 h-4" />
-              <span className="hidden sm:inline">Sortear:</span>
-              {shuffleOnStart ? 'Sim' : 'Não'}
-            </button>
-          )}
+            {(!isFutevolei ||
+              (tournament.format === 'bracket' &&
+                (tournament.teams.length === 12 || tournament.targetTeamsCount === 12))) && (
+              <button
+                type="button"
+                onClick={() => setShuffleOnStart((s) => !s)}
+                className={`h-14 px-4 rounded-2xl border-2 font-bold text-xs flex items-center gap-2 shrink-0 transition ${shuffleOnStart
+                  ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-500'
+                  }`}
+              >
+                <Shuffle className="w-4 h-4" />
+                <span className="hidden sm:inline">
+                  {tournament.teams.length === 12 || tournament.targetTeamsCount === 12
+                    ? 'Sortear D1–D12:'
+                    : 'Sortear:'}
+                </span>
+                {shuffleOnStart ? 'Sim' : 'Não'}
+              </button>
+            )}
 
           <button
             type="button"
             disabled={!canStart}
-            onClick={() => onStartTournament(isFutevolei ? false : shuffleOnStart)}
+            onClick={() =>
+              onStartTournament(
+                isFutevolei &&
+                  !(tournament.format === 'bracket' && tournament.teams.length === 12)
+                  ? false
+                  : shuffleOnStart,
+              )
+            }
             className="flex-1 h-14 rounded-2xl bg-emerald-600 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white disabled:text-slate-500 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 active:scale-[0.99] transition"
           >
             <Play className="w-5 h-5 fill-current" />

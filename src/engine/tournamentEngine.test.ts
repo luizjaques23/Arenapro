@@ -10,7 +10,6 @@ import {
   getAllMatches,
   isPublicLinkActive,
   resetTournament,
-  skipOptionalMatch,
   startTournament,
   upgradeLegacyOpen12TeamTournament,
 } from './tournamentEngine';
@@ -395,129 +394,178 @@ describe('King of the Court & Futsal Goals & Resets', () => {
     expect(t2.publicStatus).toBe('ativo');
   });
 
-  it('implements Official 12-Team Double-Elimination with 4 BYEs (Jogos 1..24, conditional Final extra 23* & optional 3rd/4th 24)', () => {
+  it('implements Official 12-Team 22-Match Competition Logic (D1..D12, Jogos 01..22, single final & cascade recalculation on correction)', () => {
     const futevolei = SPORT_PRESETS[0].defaultConfig;
     const base = createTournament({
-      name: 'Copa 12 Duplas Oficial',
+      name: 'Copa 12 Duplas Oficial 22 Jogos',
       sport: futevolei,
       format: 'bracket',
       targetTeamsCount: 12,
       teams: makeTeams(12),
     });
 
+    // Verifica sorteio inicial D1..D12 sem duplicidade
+    const shuffledStart = startTournament(base, { shuffle: true });
+    expect(shuffledStart.teams).toHaveLength(12);
+    expect(new Set(shuffledStart.teams.map((tm) => tm.id)).size).toBe(12);
+
+    // Ordem determinística D1 = team_1 ... D12 = team_12 para validar todos os 22 confrontos
     let t = startTournament(base, { shuffle: false });
     const matches = getAllMatches(t);
-    expect(matches).toHaveLength(24);
+    expect(matches).toHaveLength(22);
+    expect(matches.map((m) => m.matchNumber)).toEqual(
+      Array.from({ length: 22 }, (_, i) => i + 1),
+    );
 
     const byNum = (n: number) => getAllMatches(t).find((m) => m.matchNumber === n)!;
 
-    // Rodada inicial (Jogos 1..4): 8x9, 5x12, 6x11, 7x10
-    expect([byNum(1).teamAId, byNum(1).teamBId]).toEqual(['team_8', 'team_9']);
-    expect([byNum(2).teamAId, byNum(2).teamBId]).toEqual(['team_5', 'team_12']);
-    expect([byNum(3).teamAId, byNum(3).teamBId]).toEqual(['team_6', 'team_11']);
-    expect([byNum(4).teamAId, byNum(4).teamBId]).toEqual(['team_7', 'team_10']);
+    // Inicialmente apenas os Jogos 01, 02, 03 e 04 estão liberados
+    expect(getPlayableMatches(t).map((m) => m.matchNumber)).toEqual([1, 2, 3, 4]);
 
-    // BYEs (Duplas 1, 4, 3, 2) aguardam nas Quartas (Jogos 5, 6, 7, 8)
-    expect([byNum(5).teamAId, byNum(5).teamBId]).toEqual(['team_1', null]);
-    expect([byNum(6).teamAId, byNum(6).teamBId]).toEqual(['team_4', null]);
-    expect([byNum(7).teamAId, byNum(7).teamBId]).toEqual(['team_3', null]);
-    expect([byNum(8).teamAId, byNum(8).teamBId]).toEqual(['team_2', null]);
+    // Chave Principal - 1ª Rodada (Jogos 01..04): D1xD2, D3xD4, D5xD6, D7xD8
+    expect([byNum(1).teamAId, byNum(1).teamBId]).toEqual(['team_1', 'team_2']);
+    expect([byNum(2).teamAId, byNum(2).teamBId]).toEqual(['team_3', 'team_4']);
+    expect([byNum(3).teamAId, byNum(3).teamBId]).toEqual(['team_5', 'team_6']);
+    expect([byNum(4).teamAId, byNum(4).teamBId]).toEqual(['team_7', 'team_8']);
 
-    const play = (num: number, winSlot: 'A' | 'B' = 'A') => {
-      const m = byNum(num);
-      const winnerId = winSlot === 'A' ? m.teamAId! : m.teamBId!;
-      t = finishMatch(t, m.id, { winnerId, scoreA: 0, scoreB: 0, sets: [] });
+    // Chave Principal - 2ª Rodada (Jogos 05..08): D9xV1, V2xD10, D11xV3, V4xD12
+    expect([byNum(5).teamAId, byNum(5).teamBId]).toEqual(['team_9', null]);
+    expect([byNum(6).teamAId, byNum(6).teamBId]).toEqual([null, 'team_10']);
+    expect([byNum(7).teamAId, byNum(7).teamBId]).toEqual(['team_11', null]);
+    expect([byNum(8).teamAId, byNum(8).teamBId]).toEqual([null, 'team_12']);
+
+    const assertNoDuplicateInPlayable = () => {
+      const playable = getPlayableMatches(t);
+      const activeIds = playable.flatMap((m) => [m.teamAId!, m.teamBId!]);
+      expect(new Set(activeIds).size).toBe(activeIds.length);
+      for (const m of getAllMatches(t)) {
+        if (m.teamAId && m.teamBId) {
+          expect(m.teamAId).not.toBe(m.teamBId);
+        }
+      }
     };
 
-    // Jogos 1..4: team_8, team_5, team_6, team_7 vencem; perdedores P1..P4 = team_9, team_12, team_11, team_10
+    const play = (num: number, winSlot: 'A' | 'B' = 'A') => {
+      assertNoDuplicateInPlayable();
+      const m = byNum(num);
+      expect(m.teamAId).toBeTruthy();
+      expect(m.teamBId).toBeTruthy();
+      const winnerId = winSlot === 'A' ? m.teamAId! : m.teamBId!;
+      t = finishMatch(t, m.id, { winnerId, scoreA: 0, scoreB: 0, sets: [] });
+      assertNoDuplicateInPlayable();
+    };
+
+    // Jogos 01..04: V1=team_1 (P1=team_2), V2=team_3 (P2=team_4), V3=team_5 (P3=team_6), V4=team_7 (P4=team_8)
     play(1, 'A');
     play(2, 'A');
     play(3, 'A');
     play(4, 'A');
 
-    expect([byNum(5).teamAId, byNum(5).teamBId]).toEqual(['team_1', 'team_8']);
-    expect([byNum(6).teamAId, byNum(6).teamBId]).toEqual(['team_4', 'team_5']);
-    expect([byNum(7).teamAId, byNum(7).teamBId]).toEqual(['team_3', 'team_6']);
-    expect([byNum(8).teamAId, byNum(8).teamBId]).toEqual(['team_2', 'team_7']);
-    expect([byNum(12).teamAId, byNum(12).teamBId]).toEqual(['team_9', 'team_12']);
-    expect([byNum(13).teamAId, byNum(13).teamBId]).toEqual(['team_11', 'team_10']);
+    // Valida Jogos 05..08 liberados automaticamente
+    expect([byNum(5).teamAId, byNum(5).teamBId]).toEqual(['team_9', 'team_1']);
+    expect([byNum(6).teamAId, byNum(6).teamBId]).toEqual(['team_3', 'team_10']);
+    expect([byNum(7).teamAId, byNum(7).teamBId]).toEqual(['team_11', 'team_5']);
+    expect([byNum(8).teamAId, byNum(8).teamBId]).toEqual(['team_7', 'team_12']);
+    expect(getPlayableMatches(t).map((m) => m.matchNumber)).toEqual([5, 6, 7, 8]);
 
-    // Quartas (5..8) e Perdedores R1 (12..13)
-    play(5, 'A'); // V5=team_1, P5=team_8
-    play(6, 'A'); // V6=team_4, P6=team_5
-    play(7, 'A'); // V7=team_3, P7=team_6
-    play(8, 'A'); // V8=team_2, P8=team_7
-    play(12, 'A'); // V12=team_9
-    play(13, 'A'); // V13=team_11
+    // Jogos 05..08: V5=team_9 (P5=team_1), V6=team_3 (P6=team_10), V7=team_11 (P7=team_5), V8=team_7 (P8=team_12)
+    play(5, 'A');
+    play(6, 'A');
+    play(7, 'A');
+    play(8, 'A');
 
-    // Perdedores R2 (14: V12 x P5, 15: V13 x P7) e Semifinais Vencedores (9: V5xV6, 10: V7xV8)
-    expect([byNum(14).teamAId, byNum(14).teamBId]).toEqual(['team_9', 'team_8']);
-    expect([byNum(15).teamAId, byNum(15).teamBId]).toEqual(['team_11', 'team_6']);
-    play(14, 'B'); // V14=team_8
-    play(15, 'B'); // V15=team_6
-    play(9, 'A'); // V9=team_1, P9=team_4
-    play(10, 'B'); // V10=team_2, P10=team_3
+    // Repescagem - 1ª Rodada:
+    // Jogo 09: P3 (team_6) x P5 (team_1)
+    // Jogo 10: P4 (team_8) x P6 (team_10)
+    // Jogo 11: P2 (team_4) x P7 (team_5)
+    // Jogo 12: P1 (team_2) x P8 (team_12)
+    expect([byNum(9).teamAId, byNum(9).teamBId]).toEqual(['team_6', 'team_1']);
+    expect([byNum(10).teamAId, byNum(10).teamBId]).toEqual(['team_8', 'team_10']);
+    expect([byNum(11).teamAId, byNum(11).teamBId]).toEqual(['team_4', 'team_5']);
+    expect([byNum(12).teamAId, byNum(12).teamBId]).toEqual(['team_2', 'team_12']);
 
-    // Perdedores R3 (16: V14 x P6, 17: V15 x P8) e Final dos Vencedores (11: V9 x V10)
-    expect([byNum(16).teamAId, byNum(16).teamBId]).toEqual(['team_8', 'team_5']);
-    expect([byNum(17).teamAId, byNum(17).teamBId]).toEqual(['team_6', 'team_7']);
-    play(16, 'B'); // V16=team_5
-    play(17, 'B'); // V17=team_7
-    play(11, 'A'); // V11=team_1 (invicto -> Grande Final), P11=team_2 (-> Jogo 21)
+    // Chave Principal - 3ª Rodada já definida também (Jogo 15: V7xV8, Jogo 16: V5xV6)
+    expect([byNum(15).teamAId, byNum(15).teamBId]).toEqual(['team_11', 'team_7']);
+    expect([byNum(16).teamAId, byNum(16).teamBId]).toEqual(['team_9', 'team_3']);
 
-    // Perdedores R4 (18: V16 x P9, 19: V17 x P10)
-    expect([byNum(18).teamAId, byNum(18).teamBId]).toEqual(['team_5', 'team_4']);
-    expect([byNum(19).teamAId, byNum(19).teamBId]).toEqual(['team_7', 'team_3']);
-    play(18, 'B'); // V18=team_4
-    play(19, 'B'); // V19=team_3
+    // TESTE DE CORREÇÃO DE RESULTADO EM CASCATA:
+    // Joga Jogo 09 (team_6 vence team_1 -> team_1 eliminado), depois corrige Jogo 01 para team_2 vencer!
+    play(9, 'A');
+    expect(t.bracket!.eliminated.map((e) => e.teamId)).toContain('team_1');
 
-    // Semifinal dos perdedores (20: V18 x V19) e Final dos perdedores (21: V20 x P11)
-    expect([byNum(20).teamAId, byNum(20).teamBId]).toEqual(['team_4', 'team_3']);
-    play(20, 'A'); // V20=team_4, P20=team_3
-    expect([byNum(21).teamAId, byNum(21).teamBId]).toEqual(['team_4', 'team_2']);
-    play(21, 'B'); // V21=team_2, P21=team_4
-
-    // Jogo 24 recebe P20 (team_3) e P21 (team_4); Jogo 22 recebe V11 (team_1) e V21 (team_2)
-    expect([byNum(24).teamAId, byNum(24).teamBId]).toEqual(['team_3', 'team_4']);
-    expect([byNum(22).teamAId, byNum(22).teamBId]).toEqual(['team_1', 'team_2']);
-
-    // Ramo 1: V11 (team_1, invicto) vence Jogo 22 -> Jogo 23* dispensado automaticamente
-    const branchUndefeated = finishMatch(t, byNum(22).id, {
-      winnerId: 'team_1',
+    // Corrige Jogo 01: agora team_2 (D2) venceu team_1 (D1)!
+    t = finishMatch(t, byNum(1).id, {
+      winnerId: 'team_2',
       scoreA: 0,
       scoreB: 0,
       sets: [],
     });
-    const m23Branch1 = getAllMatches(branchUndefeated).find((m) => m.matchNumber === 23)!;
-    expect(m23Branch1.isSkipped).toBe(true);
-    expect(m23Branch1.status).toBe('finished');
-    expect(branchUndefeated.championId).toBe('team_1');
-    expect(branchUndefeated.runnerUpId).toBe('team_2');
+    // Jogo 05 agora deve ser D9 (team_9) x V1 (team_2), reaberto como 'pending'!
+    expect([byNum(5).teamAId, byNum(5).teamBId]).toEqual(['team_9', 'team_2']);
+    expect(byNum(5).status).toBe('pending');
+    // Jogo 12 agora tem P1 = team_1 x P8 = team_12!
+    expect([byNum(12).teamAId, byNum(12).teamBId]).toEqual(['team_1', 'team_12']);
+    // Jogo 09 (que dependia de P5) e Jogo 16 (que dependia de V5) foram recalculados/reabertos; team_1 saiu dos eliminados!
+    expect([byNum(9).teamAId, byNum(9).teamBId]).toEqual(['team_6', null]);
+    expect(byNum(9).status).toBe('pending');
+    expect([byNum(16).teamAId, byNum(16).teamBId]).toEqual([null, 'team_3']);
+    expect(t.bracket!.eliminated.map((e) => e.teamId)).not.toContain('team_1');
+    // Confrontos independentes (ex.: Jogos 06, 07, 08, 15) seguem intactos!
+    expect(byNum(6).status).toBe('finished');
+    expect(byNum(7).status).toBe('finished');
+    expect(byNum(8).status).toBe('finished');
 
-    // Dispensar Jogo 24 opcional encerra o torneio mantendo P21=3º (team_4) e P20=4º (team_3)
-    const m24Branch1 = getAllMatches(branchUndefeated).find((m) => m.matchNumber === 24)!;
-    const finishedWithout24 = skipOptionalMatch(branchUndefeated, m24Branch1.id);
-    expect(finishedWithout24.status).toBe('finished');
-    expect(finishedWithout24.thirdPlaceId).toBe('team_4');
-    expect(finishedWithout24.fourthPlaceId).toBe('team_3');
+    // Prossegue com o resultado corrigido: joga Jogo 05 (V5=team_9, P5=team_2)
+    play(5, 'A');
+    expect([byNum(9).teamAId, byNum(9).teamBId]).toEqual(['team_6', 'team_2']);
+    expect([byNum(16).teamAId, byNum(16).teamBId]).toEqual(['team_9', 'team_3']);
 
-    // Ramo 2: V21 (team_2, vindo dos perdedores) vence Jogo 22 -> ativa Jogo 23* (Final extra)!
-    play(22, 'B');
-    expect(byNum(23).isSkipped).toBe(false);
-    expect(byNum(23).status).toBe('pending');
-    expect([byNum(23).teamAId, byNum(23).teamBId]).toEqual(['team_1', 'team_2']);
+    // Repescagem 1ª Rodada (09..12) -> 4 eliminados
+    play(9, 'B'); // V9=team_2, team_6 eliminado
+    play(10, 'A'); // V10=team_8, team_10 eliminado
+    play(11, 'B'); // V11=team_5, team_4 eliminado
+    play(12, 'A'); // V12=team_1, team_12 eliminado
+    expect(t.bracket!.eliminated).toHaveLength(4);
 
-    // Joga Jogo 24 (team_3 vence 3º lugar) e Jogo 23* (team_2 vence título na Final extra)
-    play(24, 'A');
-    play(23, 'B');
+    // Repescagem 2ª Rodada: Jogo 13 (V9xV10 = team_2 x team_8), Jogo 14 (V11xV12 = team_5 x team_1)
+    expect([byNum(13).teamAId, byNum(13).teamBId]).toEqual(['team_2', 'team_8']);
+    expect([byNum(14).teamAId, byNum(14).teamBId]).toEqual(['team_5', 'team_1']);
+    play(13, 'A'); // V13=team_2, team_8 eliminado
+    play(14, 'B'); // V14=team_1, team_5 eliminado
+
+    // Chave Principal 3ª Rodada: Jogo 15 (V7xV8 = team_11 x team_7), Jogo 16 (V5xV6 = team_9 x team_3)
+    play(15, 'A'); // V15=team_11, P15=team_7
+    play(16, 'A'); // V16=team_9, P16=team_3
+
+    // Repescagem Última Rodada: Jogo 17 (P15xV13 = team_7 x team_2), Jogo 18 (P16xV14 = team_3 x team_1)
+    expect([byNum(17).teamAId, byNum(17).teamBId]).toEqual(['team_7', 'team_2']);
+    expect([byNum(18).teamAId, byNum(18).teamBId]).toEqual(['team_3', 'team_1']);
+    play(17, 'B'); // V17=team_2, team_7 eliminado
+    play(18, 'B'); // V18=team_1, team_3 eliminado
+    expect(t.bracket!.eliminated).toHaveLength(8);
+
+    // Semifinais: Jogo 19 (V16xV17 = team_9 x team_2), Jogo 20 (V15xV18 = team_11 x team_1)
+    expect([byNum(19).teamAId, byNum(19).teamBId]).toEqual(['team_9', 'team_2']);
+    expect([byNum(20).teamAId, byNum(20).teamBId]).toEqual(['team_11', 'team_1']);
+    play(19, 'B'); // V19=team_2 (veio da repescagem!), P19=team_9
+    play(20, 'A'); // V20=team_11, P20=team_1
+
+    // Disputa de Terceiro Lugar: Jogo 21 (P19xP20 = team_9 x team_1)
+    // Grande Final única: Jogo 22 (V19xV20 = team_2 x team_11) — sem segunda final!
+    expect([byNum(21).teamAId, byNum(21).teamBId]).toEqual(['team_9', 'team_1']);
+    expect([byNum(22).teamAId, byNum(22).teamBId]).toEqual(['team_2', 'team_11']);
+
+    play(21, 'B'); // 3º = team_1, 4º = team_9
+    play(22, 'A'); // Campeão = team_2 (da repescagem, em jogo único!), Vice = team_11
 
     expect(t.status).toBe('finished');
+    expect(getAllMatches(t)).toHaveLength(22);
     expect(t.championId).toBe('team_2');
-    expect(t.runnerUpId).toBe('team_1');
-    expect(t.thirdPlaceId).toBe('team_3');
-    expect(t.fourthPlaceId).toBe('team_4');
+    expect(t.runnerUpId).toBe('team_11');
+    expect(t.thirdPlaceId).toBe('team_1');
+    expect(t.fourthPlaceId).toBe('team_9');
 
-    // Verifica migração automática de torneio aberto de 12 duplas com formato antigo (22 jogos)
+    // Verifica migração automática de torneio aberto de 12 duplas com formato anterior
     const legacyOpen: Tournament = {
       ...t,
       status: 'in_progress',
@@ -537,7 +585,7 @@ describe('King of the Court & Futsal Goals & Resets', () => {
     };
     const migrated = upgradeLegacyOpen12TeamTournament(legacyOpen);
     expect(migrated.upgraded).toBe(true);
-    expect(getAllMatches(migrated.tournament)).toHaveLength(24);
-    expect(getAllMatches(migrated.tournament)[0].slotALabel).toBe('Dupla 8');
+    expect(getAllMatches(migrated.tournament)).toHaveLength(22);
+    expect(getAllMatches(migrated.tournament)[0].slotALabel).toBe('D1');
   });
 });

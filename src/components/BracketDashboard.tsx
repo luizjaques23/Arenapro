@@ -52,12 +52,20 @@ const BLOCK_TITLES: Record<number, string> = {
   7: 'Bloco 7 — Disputa de 3º/4º e Grande Final',
 };
 
+function formatMatchCode(matchNumber: number, padTwoDigits?: boolean, isReset?: boolean): string {
+  const base = padTwoDigits ? String(matchNumber).padStart(2, '0') : String(matchNumber);
+  return `${base}${isReset ? '*' : ''}`;
+}
+
 function MatchCard({
   match,
   teams,
   scoringMode,
   isFutevolei,
   readOnly,
+  padTwoDigits,
+  allowCorrection,
+  seedCodeById,
   onSelectMatch,
   onSkipOptionalMatch,
 }: {
@@ -66,6 +74,9 @@ function MatchCard({
   scoringMode: 'sets' | 'goals';
   isFutevolei: boolean;
   readOnly?: boolean;
+  padTwoDigits?: boolean;
+  allowCorrection?: boolean;
+  seedCodeById?: Map<string, string>;
   onSelectMatch: (match: Match) => void;
   onSkipOptionalMatch?: (matchId: string) => void;
 }) {
@@ -74,7 +85,11 @@ function MatchCard({
   const isFinished = match.status === 'finished';
   const isReadyToPlay =
     !readOnly && Boolean(match.teamAId && match.teamBId) && !isFinished;
-  const displayMatchNum = `${match.matchNumber}${match.isConditionalReset ? '*' : ''}`;
+  const displayMatchNum = formatMatchCode(
+    match.matchNumber,
+    padTwoDigits,
+    match.isConditionalReset,
+  );
 
   if (match.isSkipped) {
     return (
@@ -156,6 +171,13 @@ function MatchCard({
 
   const canSkipOptional =
     !readOnly && Boolean(match.isOptionalMatch) && !isFinished && Boolean(onSkipOptionalMatch);
+  const canCorrectResult =
+    !readOnly &&
+    Boolean(allowCorrection) &&
+    isFinished &&
+    !match.isBye &&
+    !match.isSkipped &&
+    Boolean(match.teamAId && match.teamBId);
 
   return (
     <div className="space-y-1.5">
@@ -203,80 +225,96 @@ function MatchCard({
           )}
         </div>
 
-      <div className="space-y-1.5">
-        {rows.map((row, idx) => {
-          const isWinner = isFinished && Boolean(row.id) && match.winnerId === row.id;
-          return (
-            <div
-              key={idx}
-              className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl ${isWinner
-                ? 'bg-emerald-50 dark:bg-emerald-950/50 font-extrabold'
-                : row.team
-                  ? 'bg-slate-50 dark:bg-slate-800/60 font-semibold'
-                  : 'bg-slate-50/70 dark:bg-slate-800/30 border border-dashed border-slate-200 dark:border-slate-700/70 font-semibold'
-                }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                {row.team ? (
-                  <>
-                    {!isFutevolei && (
-                      <>
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: row.team.color }}
-                        />
-                        <span className="text-sm">{row.team.emblem}</span>
-                      </>
-                    )}
-                    <span className="text-sm text-slate-900 dark:text-white truncate">
-                      {row.team.name}
+        <div className="space-y-1.5">
+          {rows.map((row, idx) => {
+            const isWinner = isFinished && Boolean(row.id) && match.winnerId === row.id;
+            return (
+              <div
+                key={idx}
+                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl ${isWinner
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 font-extrabold'
+                  : row.team
+                    ? 'bg-slate-50 dark:bg-slate-800/60 font-semibold'
+                    : 'bg-slate-50/70 dark:bg-slate-800/30 border border-dashed border-slate-200 dark:border-slate-700/70 font-semibold'
+                  }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  {row.team ? (
+                    <>
+                      {seedCodeById?.get(row.team.id) && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200 shrink-0">
+                          {seedCodeById.get(row.team.id)}
+                        </span>
+                      )}
+                      {!isFutevolei && (
+                        <>
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: row.team.color }}
+                          />
+                          <span className="text-sm">{row.team.emblem}</span>
+                        </>
+                      )}
+                      <span className="text-sm text-slate-900 dark:text-white truncate">
+                        {row.team.name}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-[10px] font-extrabold text-slate-700 dark:text-slate-200">
+                        {row.isByeSlot ? 'BYE' : row.placeholder}
+                      </span>
+                      <span className="text-xs italic text-slate-400 truncate">
+                        {row.isByeSlot ? 'Passagem automática' : 'Aguardando definição'}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {isFutevolei ? (
+                  isWinner && (
+                    <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 shrink-0">
+                      Venceu
                     </span>
-                  </>
+                  )
                 ) : (
-                  <>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-[10px] font-extrabold text-slate-700 dark:text-slate-200">
-                      {row.isByeSlot ? 'BYE' : row.placeholder}
-                    </span>
-                    <span className="text-xs italic text-slate-400 truncate">
-                      {row.isByeSlot ? 'Passagem automática' : 'Aguardando definição'}
-                    </span>
-                  </>
+                  <span className="font-score text-xl font-extrabold text-slate-900 dark:text-white shrink-0">
+                    {isFinished || match.status === 'live' ? row.score : '-'}
+                  </span>
                 )}
               </div>
-
-              {isFutevolei ? (
-                isWinner && (
-                  <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 shrink-0">
-                    Venceu
-                  </span>
-                )
-              ) : (
-                <span className="font-score text-xl font-extrabold text-slate-900 dark:text-white shrink-0">
-                  {isFinished || match.status === 'live' ? row.score : '-'}
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {!isFutevolei && scoringMode === 'sets' && isFinished && match.sets.length > 0 && (
-        <p className="text-[11px] font-semibold text-slate-400 mt-2 text-right">
-          Sets: {match.sets.map((s) => `${s.scoreA}x${s.scoreB}`).join(' • ')}
-        </p>
-      )}
-
-      {!isFinished && (match.destWinnerLabel || match.destLoserLabel) && (
-        <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-bold text-slate-400">
-          <span className="text-emerald-600 dark:text-emerald-400 truncate">
-            {match.destWinnerLabel}
-          </span>
-          <span className="text-amber-600 dark:text-amber-400 truncate">
-            {match.destLoserLabel}
-          </span>
+            );
+          })}
         </div>
-      )}
+
+        {!isFutevolei && scoringMode === 'sets' && isFinished && match.sets.length > 0 && (
+          <p className="text-[11px] font-semibold text-slate-400 mt-2 text-right">
+            Sets: {match.sets.map((s) => `${s.scoreA}x${s.scoreB}`).join(' • ')}
+          </p>
+        )}
+
+        {!isFinished && (match.destWinnerLabel || match.destLoserLabel) && (
+          <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-bold text-slate-400">
+            <span className="text-emerald-600 dark:text-emerald-400 truncate">
+              {match.destWinnerLabel}
+            </span>
+            <span className="text-amber-600 dark:text-amber-400 truncate">
+              {match.destLoserLabel}
+            </span>
+          </div>
+        )}
       </button>
+
+      {canCorrectResult && (
+        <button
+          type="button"
+          onClick={() => onSelectMatch(match)}
+          className="w-full h-8 px-3 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[11px] font-bold text-amber-800 dark:text-amber-300 flex items-center justify-center gap-1.5 transition"
+        >
+          <RotateCcw className="w-3 h-3" />
+          Corrigir resultado
+        </button>
+      )}
 
       {canSkipOptional && (
         <button
@@ -291,422 +329,756 @@ function MatchCard({
   );
 }
 
-function ByeFourCard({ teams }: { teams: Team[] }) {
-  const byeTeams = teams.slice(0, 4);
-  if (byeTeams.length === 0) return null;
-  return (
-    <div className="rounded-2xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 space-y-2">
-      <div className="flex items-center justify-between text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400">
-        <span>BYE • Rodada inicial</span>
-        <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200">
-          Avançam às Quartas
-        </span>
-      </div>
-      <div className="space-y-1">
-        {byeTeams.map((tm, idx) => (
-          <div
-            key={tm.id}
-            className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-200"
-          >
-            <span className="truncate">
-              Dupla {idx + 1}: {tm.name}
-            </span>
-            <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
-              {[5, 8, 7, 6][idx] ? `→ Jogo ${[5, 8, 7, 6][idx]}` : 'Quartas'}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function BracketSection({
-  title,
-  subtitle,
-  badgeClass,
-  rounds,
-  teams,
-  scoringMode,
-  isFutevolei,
-  readOnly,
-  reverseColumnsOnDesktop,
-  show12TeamByeCard,
-  emptyNote,
-  onSelectMatch,
-  onSkipOptionalMatch,
-}: {
-  title: string;
-  subtitle?: string;
-  badgeClass: string;
-  rounds: BracketRound[];
-  teams: Team[];
-  scoringMode: 'sets' | 'goals';
-  isFutevolei: boolean;
-  readOnly?: boolean;
-  reverseColumnsOnDesktop?: boolean;
-  show12TeamByeCard?: boolean;
-  emptyNote?: string;
-  onSelectMatch: (match: Match) => void;
-  onSkipOptionalMatch?: (matchId: string) => void;
-}) {
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span
-          className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${badgeClass}`}
-        >
-          {title}
-        </span>
-        {subtitle && (
-          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-            {subtitle}
+  function DirectSecondRoundCard({ teams }: { teams: Team[] }) {
+    const directTeams = teams.slice(8, 12);
+    if (directTeams.length === 0) return null;
+    const targetMatches = ['05', '06', '07', '08'];
+    return (
+      <div className="rounded-2xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 space-y-2">
+        <div className="flex items-center justify-between text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400">
+          <span>Entrada Direta • 2ª Rodada</span>
+          <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200">
+            D9 a D12
           </span>
-        )}
+        </div>
+        <div className="space-y-1">
+            {
+              directTeams.map((tm, idx) => (
+                <div
+                  key={tm.id}
+                  className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-200"
+                >
+                  <span className="truncate">
+                    D{idx + 9}: {tm.name}
+                  </span>
+                  <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
+                    → Jogo {targetMatches[idx] ?? '2ª Rodada'}
+                  </span>
+                </div>
+              ))
+            }
       </div>
-
-      {rounds.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-amber-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/40 p-5 text-xs font-medium text-slate-500 dark:text-slate-400">
-          {emptyNote}
-        </div>
-      ) : (
-        <div
-          className={`flex gap-4 overflow-x-auto pb-3 snap-x ${reverseColumnsOnDesktop ? 'lg:flex-row-reverse' : ''
-            }`}
-        >
-          {rounds.map((round) => (
-            <div
-              key={`${round.side}_${round.roundIndex}`}
-              className="min-w-[260px] sm:min-w-[280px] flex-1 space-y-2.5 snap-start"
-            >
-              <div className="px-2 flex items-center justify-between">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  {round.name}
-                </h3>
-                <span className="text-[11px] font-bold text-slate-400">
-                  {round.matches.filter((m) => m.status === 'finished').length}/
-                  {round.matches.length}
-                </span>
-              </div>
-              <div className="space-y-2.5">
-                {round.matches.map((m) => (
-                  <MatchCard
-                    key={m.id}
-                    match={m}
-                    teams={teams}
-                    scoringMode={scoringMode}
-                    isFutevolei={isFutevolei}
-                    readOnly={readOnly}
-                    onSelectMatch={onSelectMatch}
-                    onSkipOptionalMatch={onSkipOptionalMatch}
-                  />
-                ))}
-                {show12TeamByeCard && round.side === 'winners' && round.roundIndex === 0 && (
-                  <ByeFourCard teams={teams} />
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-export function BracketDashboard({
-  tournament,
-  readOnly = false,
-  onOpenMatch,
-  onSelectDirectWinner,
-  onSkipOptionalMatch,
-  onFinishManually,
-  onOpenResults,
-  onExportJson,
-  onOpenReset,
-  onEditTeams,
-  onDeleteTournament,
-}: BracketDashboardProps) {
-  const [filter, setFilter] = useState<
-    'all' | 'blocks' | 'winners' | 'losers' | 'finals'
-  >('all');
-  const [directPickMatch, setDirectPickMatch] = useState<Match | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
-
-  const isFutevolei = tournament.sport.id === 'futevolei';
-  const sportName = getSportDisplayName(tournament.sport);
-  const shareUrl = !readOnly ? buildShareTournamentUrl(tournament) : '';
-
-  const bracket = tournament.bracket;
-  const koc = tournament.kingOfCourt;
-  const is12DoubleElim = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 12);
-  const finalsRounds = bracket?.finalsRounds ?? [];
-  const allMatches = getAllMatches(tournament);
-  const finishedMatchesCount = allMatches.filter((m) => m.status === 'finished').length;
-  const pendingOptionalMatches = allMatches.filter(
-    (m) => m.isOptionalMatch && m.status !== 'finished',
-  );
-  const onlyOptionalLeft =
-    tournament.status !== 'finished' &&
-    Boolean(tournament.championId) &&
-    pendingOptionalMatches.length > 0 &&
-    allMatches.every((m) => m.status === 'finished' || m.isOptionalMatch);
-
-  const blocksMap = new Map<number, Match[]>();
-  for (const m of allMatches) {
-    const b = m.blockNumber ?? 1;
-    const list = blocksMap.get(b) ?? [];
-    list.push(m);
-    blocksMap.set(b, list);
+      </div>
+    );
   }
-  const blockEntries = Array.from(blocksMap.entries()).sort((a, b) => a[0] - b[0]);
 
-  const handleMatchAction = (match: Match) => {
-    if (readOnly) return;
-    if (isFutevolei) {
-      setDirectPickMatch(match);
-      return;
-    }
-    onOpenMatch(match.id);
-  };
-
-  const handleCopyShareLink = async () => {
-    if (!shareUrl) return;
-    try {
-      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-        try {
-          await navigator.share({
-            title: tournament.name,
-            text: `Acompanhe o torneio ${tournament.name} (somente visualização):`,
-            url: shareUrl,
-          });
-          return;
-        } catch {
-          // Fallback to clipboard copy
-        }
-      }
-      await navigator.clipboard.writeText(shareUrl);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2500);
-    } catch {
-      // Clipboard fallback ignored
-    }
-  };
-
-  const directTeamA = directPickMatch
-    ? getTeam(tournament.teams, directPickMatch.teamAId)
-    : undefined;
-  const directTeamB = directPickMatch
-    ? getTeam(tournament.teams, directPickMatch.teamBId)
-    : undefined;
-
-  return (
-    <main className="max-w-6xl mx-auto px-4 py-5 pb-28 space-y-5">
-      {/* Exclusive Share Tournament Link Bar (read-only access without password) */}
-      {shareUrl && (
-        <section className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 p-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <div className="min-w-0">
-              <p className="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
-                Compartilhar Torneio (link exclusivo • somente visualização)
-              </p>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-400 truncate">
-                {shareUrl}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleCopyShareLink}
-            className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
+  function BracketSection({
+    title,
+    subtitle,
+    badgeClass,
+    rounds,
+    teams,
+    scoringMode,
+    isFutevolei,
+    readOnly,
+    reverseColumnsOnDesktop,
+    show12TeamByeCard,
+    padTwoDigits,
+    allowCorrection,
+    seedCodeById,
+    emptyNote,
+    onSelectMatch,
+    onSkipOptionalMatch,
+  }: {
+    title: string;
+    subtitle?: string;
+    badgeClass: string;
+    rounds: BracketRound[];
+    teams: Team[];
+    scoringMode: 'sets' | 'goals';
+    isFutevolei: boolean;
+    readOnly?: boolean;
+    reverseColumnsOnDesktop?: boolean;
+    show12TeamByeCard?: boolean;
+    padTwoDigits?: boolean;
+    allowCorrection?: boolean;
+    seedCodeById?: Map<string, string>;
+    emptyNote?: string;
+    onSelectMatch: (match: Match) => void;
+    onSkipOptionalMatch?: (matchId: string) => void;
+  }) {
+    return (
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${badgeClass}`}
           >
-            {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            {copiedLink ? 'Copiado!' : 'Compartilhar'}
-          </button>
-        </section>
-      )}
-
-      {/* Top Info + Quick Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
-          {sportName} • {tournament.teams.length} participantes •{' '}
-          {tournament.format === 'king_of_court'
-            ? 'Rei da Quadra'
-            : `${finishedMatchesCount}/${allMatches.length} jogos concluídos`}
-        </div>
-        {!readOnly && (
-          <div className="flex flex-wrap items-center gap-2">
-            {onEditTeams && (
-              <button
-                type="button"
-                onClick={onEditTeams}
-                className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm active:scale-95 transition"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                EDITAR
-              </button>
-            )}
-            {onDeleteTournament && (
-              <button
-                type="button"
-                onClick={onDeleteTournament}
-                aria-label="Excluir torneio"
-                title="Excluir torneio"
-                className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 flex items-center justify-center text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onExportJson}
-              className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-200"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Backup JSON
-            </button>
-            <button
-              type="button"
-              onClick={onOpenReset}
-              className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 text-xs font-bold flex items-center gap-1.5 text-rose-600 dark:text-rose-400"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reiniciar
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Champion Defined while Optional 3rd/4th Match is still pending */}
-      {onlyOptionalLeft && (
-        <div className="rounded-3xl bg-gradient-to-r from-emerald-500 to-amber-500 p-4 sm:p-5 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
-          <div className="flex items-center gap-3">
-            <Trophy className="w-8 h-8 shrink-0" />
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider">
-                Campeão Definido!
-              </p>
-              <p className="font-extrabold text-lg">
-                1º Campeão: {getTeam(tournament.teams, tournament.championId)?.name ?? '-'}
-              </p>
-              <p className="text-xs font-bold opacity-85">
-                Resta apenas a disputa opcional de 3º/4º lugar (Jogo 24).
-              </p>
-            </div>
-          </div>
-          {!readOnly && onSkipOptionalMatch && (
-            <button
-              type="button"
-              onClick={() => onSkipOptionalMatch(pendingOptionalMatches[0].id)}
-              className="w-full sm:w-auto h-11 px-5 rounded-2xl bg-slate-950 text-white font-extrabold text-xs sm:text-sm shrink-0"
-            >
-              Dispensar Jogo 24 e Encerrar
-            </button>
+            {title}
+          </span>
+          {subtitle && (
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              {subtitle}
+            </span>
           )}
         </div>
-      )}
 
-      {/* Finished Banner */}
-      {tournament.status === 'finished' && (
-        <div className="rounded-3xl bg-gradient-to-r from-amber-500 to-emerald-500 p-4 sm:p-5 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
-          <div className="flex items-center gap-3">
-            <Trophy className="w-8 h-8 shrink-0" />
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider">
-                Torneio Finalizado!
-              </p>
-              <p className="font-extrabold text-lg">
-                1º Campeão: {getTeam(tournament.teams, tournament.championId)?.name ?? '-'}
-                {tournament.thirdPlaceId
-                  ? ` • 3º: ${getTeam(tournament.teams, tournament.thirdPlaceId)?.name ?? '-'}`
-                  : ''}
-              </p>
-            </div>
+        {rounds.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-amber-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/40 p-5 text-xs font-medium text-slate-500 dark:text-slate-400">
+            {emptyNote}
           </div>
-          {!readOnly && (
-            <button
-              type="button"
-              onClick={onOpenResults}
-              className="w-full sm:w-auto h-11 px-5 rounded-2xl bg-slate-950 text-white font-extrabold text-sm"
-            >
-              Ver Pódio e PDF
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* BRACKET MODE */}
-      {tournament.format === 'bracket' && bracket && (
-        <>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {[
-              { id: 'all', label: 'Tabela Completa' },
-              ...(bracket.isHybridGraph
-                ? [{ id: 'blocks', label: 'Ordem Cronológica (Blocos)' }]
-                : []),
-              ...(bracket.winnersRounds.length > 0
-                ? [
-                  {
-                    id: 'winners',
-                    label: is12DoubleElim
-                      ? 'Chave dos Vencedores'
-                      : '1. Chave dos Vencedores',
-                  },
-                ]
-                : []),
-              ...(bracket.losersRounds.length > 0
-                ? [
-                  {
-                    id: 'losers',
-                    label: is12DoubleElim ? 'Chave dos Perdedores' : '2. Repescagem',
-                  },
-                ]
-                : []),
-              ...(finalsRounds.length > 0
-                ? [
-                  {
-                    id: 'finals',
-                    label: is12DoubleElim
-                      ? 'Decisões Finais'
-                      : '3. Fase Final (Semis e Finais)',
-                  },
-                ]
-                : []),
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id as typeof filter)}
-                className={`h-10 px-4 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition ${filter === tab.id
-                  ? 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-                  }`}
+        ) : (
+          <div
+            className={`flex gap-4 overflow-x-auto pb-3 snap-x ${reverseColumnsOnDesktop ? 'lg:flex-row-reverse' : ''
+              }`}
+          >
+            {rounds.map((round) => (
+              <div
+                key={`${round.side}_${round.roundIndex}`}
+                className="min-w-[260px] sm:min-w-[280px] flex-1 space-y-2.5 snap-start"
               >
-                {tab.id === 'blocks' && <ListOrdered className="w-3.5 h-3.5" />}
-                {tab.label}
-              </button>
+                <div className="px-2 flex items-center justify-between">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    {round.name}
+                  </h3>
+                  <span className="text-[11px] font-bold text-slate-400">
+                    {round.matches.filter((m) => m.status === 'finished').length}/
+                    {round.matches.length}
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {round.matches.map((m) => (
+                    <MatchCard
+                      key={m.id}
+                      match={m}
+                      teams={teams}
+                      scoringMode={scoringMode}
+                      isFutevolei={isFutevolei}
+                      readOnly={readOnly}
+                      padTwoDigits={padTwoDigits}
+                      allowCorrection={allowCorrection}
+                      seedCodeById={seedCodeById}
+                      onSelectMatch={onSelectMatch}
+                      onSkipOptionalMatch={onSkipOptionalMatch}
+                    />
+                  ))}
+                  {show12TeamByeCard && round.side === 'winners' && round.roundIndex === 0 && (
+                  <DirectSecondRoundCard teams={teams} />
+                  )}
+                </div>
+              </div>
             ))}
           </div>
+        )}
+      </section>
+    );
+  }
 
-          {filter === 'blocks' && bracket.isHybridGraph && (
-            <div className="space-y-5">
-              {blockEntries.map(([blockNum, matches]) => (
-                <section key={blockNum} className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-slate-900 dark:bg-slate-800 text-white">
-                      {bracket.bracketSize === 16 && BLOCK_TITLES[blockNum]
-                        ? BLOCK_TITLES[blockNum]
-                        : `Bloco ${blockNum} — ${Array.from(
-                          new Set(matches.map((m) => m.stageLabel).filter(Boolean)),
-                        ).join(' + ')}`}
-                    </span>
-                    <span className="text-xs font-bold text-slate-500">
-                      {matches.filter((m) => m.status === 'finished').length}/{matches.length}{' '}
-                      concluídos
-                    </span>
+  export function BracketDashboard({
+    tournament,
+    readOnly = false,
+    onOpenMatch,
+    onSelectDirectWinner,
+    onSkipOptionalMatch,
+    onFinishManually,
+    onOpenResults,
+    onExportJson,
+    onOpenReset,
+    onEditTeams,
+    onDeleteTournament,
+  }: BracketDashboardProps) {
+    const [filter, setFilter] = useState<
+      'all' | 'blocks' | 'winners' | 'losers' | 'finals'
+    >('all');
+    const [directPickMatch, setDirectPickMatch] = useState<Match | null>(null);
+    const [copiedLink, setCopiedLink] = useState(false);
+
+    const isFutevolei = tournament.sport.id === 'futevolei';
+    const sportName = getSportDisplayName(tournament.sport);
+    const shareUrl = !readOnly ? buildShareTournamentUrl(tournament) : '';
+
+    const bracket = tournament.bracket;
+    const koc = tournament.kingOfCourt;
+    const is12DoubleElim = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 12);
+    const allowCorrection = Boolean(bracket?.isHybridGraph);
+    const seedCodeById = is12DoubleElim
+      ? new Map(tournament.teams.map((tm, idx) => [tm.id, `D${idx + 1}`]))
+      : undefined;
+    const finalsRounds = bracket?.finalsRounds ?? [];
+    const allMatches = getAllMatches(tournament);
+    const finishedMatchesCount = allMatches.filter((m) => m.status === 'finished').length;
+    const nextReadyMatches = allMatches.filter(
+      (m) => !m.isBye && !m.isSkipped && m.status !== 'finished' && Boolean(m.teamAId && m.teamBId),
+    );
+    const pendingOptionalMatches = allMatches.filter(
+      (m) => m.isOptionalMatch && m.status !== 'finished',
+    );
+    const onlyOptionalLeft =
+      tournament.status !== 'finished' &&
+      Boolean(tournament.championId) &&
+      pendingOptionalMatches.length > 0 &&
+      allMatches.every((m) => m.status === 'finished' || m.isOptionalMatch);
+
+    const blocksMap = new Map<number, Match[]>();
+    for (const m of allMatches) {
+      const b = m.blockNumber ?? 1;
+      const list = blocksMap.get(b) ?? [];
+      list.push(m);
+      blocksMap.set(b, list);
+    }
+    const blockEntries = Array.from(blocksMap.entries()).sort((a, b) => a[0] - b[0]);
+
+    const handleMatchAction = (match: Match) => {
+      if (readOnly) return;
+      if (isFutevolei) {
+        setDirectPickMatch(match);
+        return;
+      }
+      onOpenMatch(match.id);
+    };
+
+    const handleCopyShareLink = async () => {
+      if (!shareUrl) return;
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          try {
+            await navigator.share({
+              title: tournament.name,
+              text: `Acompanhe o torneio ${tournament.name} (somente visualização):`,
+              url: shareUrl,
+            });
+            return;
+          } catch {
+            // Fallback to clipboard copy
+          }
+        }
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+        window.setTimeout(() => setCopiedLink(false), 2500);
+      } catch {
+        // Clipboard fallback ignored
+      }
+    };
+
+    const directTeamA = directPickMatch
+      ? getTeam(tournament.teams, directPickMatch.teamAId)
+      : undefined;
+    const directTeamB = directPickMatch
+      ? getTeam(tournament.teams, directPickMatch.teamBId)
+      : undefined;
+
+    return (
+      <main className="max-w-6xl mx-auto px-4 py-5 pb-28 space-y-5">
+        {/* Exclusive Share Tournament Link Bar (read-only access without password) */}
+        {shareUrl && (
+          <section className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
+                  Compartilhar Torneio (link exclusivo • somente visualização)
+                </p>
+                <p className="text-[11px] text-emerald-700 dark:text-emerald-400 truncate">
+                  {shareUrl}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedLink ? 'Copiado!' : 'Compartilhar'}
+            </button>
+          </section>
+        )}
+
+        {/* Top Info + Quick Actions */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
+            {sportName} • {tournament.teams.length} participantes •{' '}
+            {tournament.format === 'king_of_court'
+              ? 'Rei da Quadra'
+              : `${finishedMatchesCount}/${allMatches.length} jogos concluídos`}
+          </div>
+          {!readOnly && (
+            <div className="flex flex-wrap items-center gap-2">
+              {onEditTeams && (
+                <button
+                  type="button"
+                  onClick={onEditTeams}
+                  className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm active:scale-95 transition"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  EDITAR
+                </button>
+              )}
+              {onDeleteTournament && (
+                <button
+                  type="button"
+                  onClick={onDeleteTournament}
+                  aria-label="Excluir torneio"
+                  title="Excluir torneio"
+                  className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 flex items-center justify-center text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onExportJson}
+                className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-200"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Backup JSON
+              </button>
+              <button
+                type="button"
+                onClick={onOpenReset}
+                className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 text-xs font-bold flex items-center gap-1.5 text-rose-600 dark:text-rose-400"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reiniciar
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Champion Defined while Optional 3rd/4th Match is still pending */}
+        {onlyOptionalLeft && (
+          <div className="rounded-3xl bg-gradient-to-r from-emerald-500 to-amber-500 p-4 sm:p-5 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+            <div className="flex items-center gap-3">
+              <Trophy className="w-8 h-8 shrink-0" />
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider">
+                  Campeão Definido!
+                </p>
+                <p className="font-extrabold text-lg">
+                  1º Campeão: {getTeam(tournament.teams, tournament.championId)?.name ?? '-'}
+                </p>
+                <p className="text-xs font-bold opacity-85">
+                  Resta apenas a disputa opcional de 3º/4º lugar (Jogo 24).
+                </p>
+              </div>
+            </div>
+            {!readOnly && onSkipOptionalMatch && (
+              <button
+                type="button"
+                onClick={() => onSkipOptionalMatch(pendingOptionalMatches[0].id)}
+                className="w-full sm:w-auto h-11 px-5 rounded-2xl bg-slate-950 text-white font-extrabold text-xs sm:text-sm shrink-0"
+              >
+                Dispensar Jogo 24 e Encerrar
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Finished Banner */}
+        {tournament.status === 'finished' && (
+          <div className="rounded-3xl bg-gradient-to-r from-amber-500 to-emerald-500 p-4 sm:p-5 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+            <div className="flex items-center gap-3">
+              <Trophy className="w-8 h-8 shrink-0" />
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider">
+                  Torneio Finalizado!
+                </p>
+                <p className="font-extrabold text-lg">
+                  1º Campeão: {getTeam(tournament.teams, tournament.championId)?.name ?? '-'}
+                  {tournament.thirdPlaceId
+                    ? ` • 3º: ${getTeam(tournament.teams, tournament.thirdPlaceId)?.name ?? '-'}`
+                    : ''}
+                </p>
+              </div>
+            </div>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={onOpenResults}
+                className="w-full sm:w-auto h-11 px-5 rounded-2xl bg-slate-950 text-white font-extrabold text-sm"
+              >
+                Ver Pódio e PDF
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* BRACKET MODE */}
+        {tournament.format === 'bracket' && bracket && (
+          <>
+            {/* Lista de Próximos Jogos Liberados (confrontos com as 2 duplas definidas para quadras simultâneas) */}
+            {is12DoubleElim && nextReadyMatches.length > 0 && (
+              <section className="rounded-3xl bg-white dark:bg-slate-900 border-2 border-emerald-300 dark:border-emerald-800/80 p-4 sm:p-5 space-y-3 shadow-sm">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500 text-slate-950">
+                    Próximos Jogos Liberados ({nextReadyMatches.length})
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    Duplas definidas • Liberados para jogos simultâneos em quadras diferentes
+                  </span>
+                </div>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  {nextReadyMatches.map((m) => (
+                    <MatchCard
+                      key={`ready_${m.id}`}
+                      match={m}
+                      teams={tournament.teams}
+                      scoringMode={tournament.sport.scoringMode}
+                      isFutevolei={isFutevolei}
+                      readOnly={readOnly}
+                      padTwoDigits={is12DoubleElim}
+                      allowCorrection={allowCorrection}
+                      seedCodeById={seedCodeById}
+                      onSelectMatch={handleMatchAction}
+                      onSkipOptionalMatch={onSkipOptionalMatch}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {[
+                { id: 'all', label: 'Tabela Completa' },
+                ...(bracket.isHybridGraph
+                  ? [{ id: 'blocks', label: 'Ordem Cronológica (Blocos)' }]
+                  : []),
+                ...(bracket.winnersRounds.length > 0
+                  ? [
+                    {
+                      id: 'winners',
+                      label: is12DoubleElim
+                          ? 'Chave Principal'
+                          : '1. Chave dos Vencedores',
+                    },
+                  ]
+                  : []),
+                ...(bracket.losersRounds.length > 0
+                  ? [
+                    {
+                      id: 'losers',
+                      label: is12DoubleElim ? 'Repescagem' : '2. Repescagem',
+                    },
+                  ]
+                  : []),
+                ...(finalsRounds.length > 0
+                  ? [
+                    {
+                      id: 'finals',
+                      label: is12DoubleElim
+                          ? 'Semifinais, 3º Lugar e Final'
+                          : '3. Fase Final (Semis e Finais)',
+                    },
+                  ]
+                  : []),
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id as typeof filter)}
+                  className={`h-10 px-4 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition ${filter === tab.id
+                    ? 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950'
+                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                >
+                  {tab.id === 'blocks' && <ListOrdered className="w-3.5 h-3.5" />}
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {filter === 'blocks' && bracket.isHybridGraph && (
+              <div className="space-y-5">
+                {blockEntries.map(([blockNum, matches]) => (
+                  <section key={blockNum} className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-slate-900 dark:bg-slate-800 text-white">
+                        {bracket.bracketSize === 16 && BLOCK_TITLES[blockNum]
+                          ? BLOCK_TITLES[blockNum]
+                          : `Bloco ${blockNum} — ${Array.from(
+                            new Set(matches.map((m) => m.stageLabel).filter(Boolean)),
+                          ).join(' + ')}`}
+                      </span>
+                      <span className="text-xs font-bold text-slate-500">
+                        {matches.filter((m) => m.status === 'finished').length}/{matches.length}{' '}
+                        concluídos
+                      </span>
+                    </div>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      {matches.map((m) => (
+                        <MatchCard
+                          key={m.id}
+                          match={m}
+                          teams={tournament.teams}
+                          scoringMode={tournament.sport.scoringMode}
+                          isFutevolei={isFutevolei}
+                          readOnly={readOnly}
+                          padTwoDigits={is12DoubleElim}
+                          allowCorrection={allowCorrection}
+                          seedCodeById={seedCodeById}
+                          onSelectMatch={handleMatchAction}
+                          onSkipOptionalMatch={onSkipOptionalMatch}
+                        />
+                      ))}
+                      {is12DoubleElim && blockNum === 1 && (
+                      <DirectSecondRoundCard teams={tournament.teams} />
+                      )}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
+
+            {(filter === 'all' || filter === 'winners') &&
+              bracket.winnersRounds.length > 0 && (
+                <BracketSection
+                  title={
+                    is12DoubleElim
+                        ? 'Chave Principal'
+                        : '1. Chave dos Vencedores (Lado Esquerdo)'
+                }
+                  subtitle={
+                    is12DoubleElim
+                        ? 'D1 a D8 na 1ª Rodada • D9 a D12 entram na 2ª Rodada • 1ª derrota segue para a Repescagem'
+                        : '1ª derrota transfere para a Repescagem'
+                }
+                  badgeClass="bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
+                  rounds={bracket.winnersRounds}
+                  teams={tournament.teams}
+                  scoringMode={tournament.sport.scoringMode}
+                  isFutevolei={isFutevolei}
+                  readOnly={readOnly}
+                  show12TeamByeCard={is12DoubleElim}
+                  padTwoDigits={is12DoubleElim}
+                  allowCorrection={allowCorrection}
+                  seedCodeById={seedCodeById}
+                  onSelectMatch={handleMatchAction}
+                  onSkipOptionalMatch={onSkipOptionalMatch}
+                />
+              )}
+
+            {!is12DoubleElim && (filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
+              <BracketSection
+                title="3. Fase Final — Semifinais, 3º/4º e Final (Centro)"
+                subtitle="Eliminatória simples: define do 1º ao 4º lugar"
+                badgeClass="bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800"
+                rounds={finalsRounds}
+                teams={tournament.teams}
+                scoringMode={tournament.sport.scoringMode}
+                isFutevolei={isFutevolei}
+                readOnly={readOnly}
+                allowCorrection={allowCorrection}
+                onSelectMatch={handleMatchAction}
+                onSkipOptionalMatch={onSkipOptionalMatch}
+              />
+            )}
+
+            {(filter === 'all' || filter === 'losers') &&
+              bracket.losersRounds.length > 0 && (
+                <BracketSection
+                  title={
+                    is12DoubleElim
+                        ? 'Repescagem'
+                        : '2. Chave da Repescagem / Perdedores (Lado Direito)'
+                }
+                  subtitle={
+                    is12DoubleElim
+                        ? 'Jogos 09 a 14 e 17 a 18 • Derrota na repescagem elimina a dupla'
+                        : 'Cruzamento anti-revanche • Derrota elimina'
+                }
+                  badgeClass="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
+                  rounds={bracket.losersRounds}
+                  teams={tournament.teams}
+                  scoringMode={tournament.sport.scoringMode}
+                  isFutevolei={isFutevolei}
+                  readOnly={readOnly}
+                  reverseColumnsOnDesktop={bracket.isHybridGraph && !is12DoubleElim}
+                  padTwoDigits={is12DoubleElim}
+                  allowCorrection={allowCorrection}
+                  seedCodeById={seedCodeById}
+                  emptyNote="Os perdedores aparecerão aqui conforme os jogos da Chave Principal forem concluídos."
+                  onSelectMatch={handleMatchAction}
+                  onSkipOptionalMatch={onSkipOptionalMatch}
+                />
+              )}
+
+            {is12DoubleElim && (filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
+              <BracketSection
+                title="Semifinais, Terceiro Lugar e Grande Final"
+                subtitle="Jogos 19 a 22 • Confrontos decisivos em jogo único (sem segunda final)"
+                badgeClass="bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800"
+                rounds={finalsRounds}
+                teams={tournament.teams}
+                scoringMode={tournament.sport.scoringMode}
+                isFutevolei={isFutevolei}
+                readOnly={readOnly}
+                padTwoDigits={is12DoubleElim}
+                allowCorrection={allowCorrection}
+                seedCodeById={seedCodeById}
+                onSelectMatch={handleMatchAction}
+                onSkipOptionalMatch={onSkipOptionalMatch}
+              />
+            )}
+
+            {/* Lista de Duplas Eliminadas (12 duplas) */}
+            {is12DoubleElim && (
+              <section className="rounded-3xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                    Duplas Eliminadas ({bracket.eliminated.length}/8)
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    Atualizado automaticamente após cada jogo da repescagem
+                  </span>
+                </div>
+                {bracket.eliminated.length === 0 ? (
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Nenhuma dupla eliminada até o momento.
+                  </p>
+                ) : (
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                    {bracket.eliminated.map((rec) => {
+                      const tm = getTeam(tournament.teams, rec.teamId);
+                      const seedTag = seedCodeById?.get(rec.teamId);
+                      return (
+                        <div
+                          key={rec.teamId}
+                          className="rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 px-3 py-2 flex items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            {seedTag && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-200/80 dark:bg-rose-900/70 text-[10px] font-extrabold text-rose-900 dark:text-rose-200 shrink-0">
+                                {seedTag}
+                              </span>
+                            )}
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                              {tm?.name ?? 'Dupla'}
+                            </span>
+                          </div>
+                          {rec.matchNumber && (
+                            <span className="text-[10px] font-extrabold text-rose-600 dark:text-rose-400 shrink-0">
+                              Jogo {formatMatchCode(rec.matchNumber, true)}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    {matches.map((m) => (
+                )}
+              </section>
+            )}
+          </>
+        )}
+
+        {/* KING OF THE COURT MODE */}
+        {tournament.format === 'king_of_court' && koc && (
+          <div className="space-y-5">
+            {tournament.status !== 'finished' && koc.currentMatchId && (
+              <section className="rounded-3xl bg-slate-900 text-white p-5 sm:p-6 border border-amber-500/40 shadow-xl space-y-5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+                    <Crown className="w-4 h-4" /> Em Quadra Agora • Jogo {koc.nextMatchNumber - 1}
+                  </span>
+                  {koc.currentKingTeamId && (
+                    <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
+                      Rei atual: {getTeam(tournament.teams, koc.currentKingTeamId)?.name} (
+                      {koc.currentStreak}x seguidas)
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+                  {[koc.courtTeamAId, koc.courtTeamBId].map((tid, idx) => {
+                    const tm = getTeam(tournament.teams, tid);
+                    const isKing = tid && koc.currentKingTeamId === tid;
+                    return (
+                      <div
+                        key={idx}
+                        className={`rounded-2xl p-4 bg-white/5 border ${isKing ? 'border-amber-400' : 'border-white/10'
+                          }`}
+                      >
+                        {!isFutevolei && <div className="text-3xl mb-1">{tm?.emblem ?? '⚽'}</div>}
+                        <p className="font-extrabold text-base sm:text-lg truncate">
+                          {tm?.name ?? 'Time'}
+                        </p>
+                        {isKing && (
+                          <span className="inline-block mt-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                            👑 Rei da Quadra
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })[0]}
+                  <div className="font-score text-3xl font-extrabold text-amber-400">VS</div>
+                  {[koc.courtTeamAId, koc.courtTeamBId].map((tid, idx) => {
+                    const tm = getTeam(tournament.teams, tid);
+                    const isKing = tid && koc.currentKingTeamId === tid;
+                    return (
+                      <div
+                        key={idx}
+                        className={`rounded-2xl p-4 bg-white/5 border ${isKing ? 'border-amber-400' : 'border-white/10'
+                          }`}
+                      >
+                        {!isFutevolei && <div className="text-3xl mb-1">{tm?.emblem ?? '⚽'}</div>}
+                        <p className="font-extrabold text-base sm:text-lg truncate">
+                          {tm?.name ?? 'Time'}
+                        </p>
+                        {isKing && (
+                          <span className="inline-block mt-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                            👑 Rei da Quadra
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })[1]}
+                </div>
+
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const current = koc.matches.find((m) => m.id === koc.currentMatchId);
+                      if (current) handleMatchAction(current);
+                    }}
+                    className="w-full h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition"
+                  >
+                    <Swords className="w-5 h-5" />
+                    {isFutevolei ? 'Definir Vencedor da Quadra' : 'Abrir Placar Ao Vivo'}
+                  </button>
+                )}
+              </section>
+            )}
+
+            {/* Queue */}
+            <section className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <Users className="w-4 h-4" /> Fila de Desafiantes ({koc.queue.length})
+                </h3>
+              </div>
+              {koc.queue.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  Sem times aguardando na fila (apenas 2 times em quadra).
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {koc.queue.map((tid, idx) => {
+                    const tm = getTeam(tournament.teams, tid);
+                    return (
+                      <div
+                        key={`${tid}_${idx}`}
+                        className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-xs font-bold flex items-center gap-2"
+                      >
+                        <span className="text-amber-600 dark:text-amber-400">{idx + 1}º</span>
+                        {!isFutevolei && <span>{tm?.emblem}</span>}
+                        <span className="text-slate-900 dark:text-white">{tm?.name}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {koc.matches.filter((m) => m.status === 'finished').length > 0 && (
+              <section className="space-y-2.5">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Partidas Realizadas
+                </h3>
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {koc.matches
+                    .filter((m) => m.status === 'finished')
+                    .slice()
+                    .reverse()
+                    .map((m) => (
                       <MatchCard
                         key={m.id}
                         match={m}
@@ -715,304 +1087,88 @@ export function BracketDashboard({
                         isFutevolei={isFutevolei}
                         readOnly={readOnly}
                         onSelectMatch={handleMatchAction}
-                        onSkipOptionalMatch={onSkipOptionalMatch}
                       />
                     ))}
-                    {is12DoubleElim && blockNum === 1 && (
-                      <ByeFourCard teams={tournament.teams} />
-                    )}
-                  </div>
-                </section>
-              ))}
-            </div>
-          )}
-
-          {(filter === 'all' || filter === 'winners') &&
-            bracket.winnersRounds.length > 0 && (
-              <BracketSection
-                title={
-                  is12DoubleElim
-                    ? 'Chave dos Vencedores'
-                    : '1. Chave dos Vencedores (Lado Esquerdo)'
-                }
-                subtitle={
-                  is12DoubleElim
-                    ? 'Duplas 1 a 4 iniciam de BYE nas Quartas • 1ª derrota envia para a Chave dos Perdedores'
-                    : '1ª derrota transfere para a Repescagem'
-                }
-                badgeClass="bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
-                rounds={bracket.winnersRounds}
-                teams={tournament.teams}
-                scoringMode={tournament.sport.scoringMode}
-                isFutevolei={isFutevolei}
-                readOnly={readOnly}
-                show12TeamByeCard={is12DoubleElim}
-                onSelectMatch={handleMatchAction}
-                onSkipOptionalMatch={onSkipOptionalMatch}
-              />
+                </div>
+              </section>
             )}
 
-          {!is12DoubleElim && (filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
-            <BracketSection
-              title="3. Fase Final — Semifinais, 3º/4º e Final (Centro)"
-              subtitle="Eliminatória simples: define do 1º ao 4º lugar"
-              badgeClass="bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800"
-              rounds={finalsRounds}
-              teams={tournament.teams}
-              scoringMode={tournament.sport.scoringMode}
-              isFutevolei={isFutevolei}
-              readOnly={readOnly}
-              onSelectMatch={handleMatchAction}
-              onSkipOptionalMatch={onSkipOptionalMatch}
-            />
-          )}
-
-          {(filter === 'all' || filter === 'losers') &&
-            bracket.losersRounds.length > 0 && (
-              <BracketSection
-                title={
-                  is12DoubleElim
-                    ? 'Chave dos Perdedores'
-                    : '2. Chave da Repescagem / Perdedores (Lado Direito)'
-                }
-                subtitle={
-                  is12DoubleElim
-                    ? 'Recuperação • 2ª derrota elimina definitivamente a dupla'
-                    : 'Cruzamento anti-revanche • Derrota elimina'
-                }
-                badgeClass="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
-                rounds={bracket.losersRounds}
-                teams={tournament.teams}
-                scoringMode={tournament.sport.scoringMode}
-                isFutevolei={isFutevolei}
-                readOnly={readOnly}
-                reverseColumnsOnDesktop={bracket.isHybridGraph && !is12DoubleElim}
-                emptyNote="Os perdedores aparecerão aqui conforme os jogos da Chave dos Vencedores forem concluídos."
-                onSelectMatch={handleMatchAction}
-                onSkipOptionalMatch={onSkipOptionalMatch}
-              />
-            )}
-
-          {is12DoubleElim && (filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
-            <BracketSection
-              title="Decisões Finais"
-              subtitle="Grande Final (Jogo 22), Final extra* se necessária (Jogo 23*) e Disputa opcional de 3º/4º (Jogo 24)"
-              badgeClass="bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800"
-              rounds={finalsRounds}
-              teams={tournament.teams}
-              scoringMode={tournament.sport.scoringMode}
-              isFutevolei={isFutevolei}
-              readOnly={readOnly}
-              onSelectMatch={handleMatchAction}
-              onSkipOptionalMatch={onSkipOptionalMatch}
-            />
-          )}
-        </>
-      )}
-
-      {/* KING OF THE COURT MODE */}
-      {tournament.format === 'king_of_court' && koc && (
-        <div className="space-y-5">
-          {tournament.status !== 'finished' && koc.currentMatchId && (
-            <section className="rounded-3xl bg-slate-900 text-white p-5 sm:p-6 border border-amber-500/40 shadow-xl space-y-5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
-                  <Crown className="w-4 h-4" /> Em Quadra Agora • Jogo {koc.nextMatchNumber - 1}
-                </span>
-                {koc.currentKingTeamId && (
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
-                    Rei atual: {getTeam(tournament.teams, koc.currentKingTeamId)?.name} (
-                    {koc.currentStreak}x seguidas)
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
-                {[koc.courtTeamAId, koc.courtTeamBId].map((tid, idx) => {
-                  const tm = getTeam(tournament.teams, tid);
-                  const isKing = tid && koc.currentKingTeamId === tid;
-                  return (
-                    <div
-                      key={idx}
-                      className={`rounded-2xl p-4 bg-white/5 border ${isKing ? 'border-amber-400' : 'border-white/10'
-                        }`}
-                    >
-                      {!isFutevolei && <div className="text-3xl mb-1">{tm?.emblem ?? '⚽'}</div>}
-                      <p className="font-extrabold text-base sm:text-lg truncate">
-                        {tm?.name ?? 'Time'}
-                      </p>
-                      {isKing && (
-                        <span className="inline-block mt-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                          👑 Rei da Quadra
-                        </span>
-                      )}
-                    </div>
-                  );
-                })[0]}
-                <div className="font-score text-3xl font-extrabold text-amber-400">VS</div>
-                {[koc.courtTeamAId, koc.courtTeamBId].map((tid, idx) => {
-                  const tm = getTeam(tournament.teams, tid);
-                  const isKing = tid && koc.currentKingTeamId === tid;
-                  return (
-                    <div
-                      key={idx}
-                      className={`rounded-2xl p-4 bg-white/5 border ${isKing ? 'border-amber-400' : 'border-white/10'
-                        }`}
-                    >
-                      {!isFutevolei && <div className="text-3xl mb-1">{tm?.emblem ?? '⚽'}</div>}
-                      <p className="font-extrabold text-base sm:text-lg truncate">
-                        {tm?.name ?? 'Time'}
-                      </p>
-                      {isKing && (
-                        <span className="inline-block mt-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                          👑 Rei da Quadra
-                        </span>
-                      )}
-                    </div>
-                  );
-                })[1]}
-              </div>
-
-              {!readOnly && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const current = koc.matches.find((m) => m.id === koc.currentMatchId);
-                    if (current) handleMatchAction(current);
-                  }}
-                  className="w-full h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition"
-                >
-                  <Swords className="w-5 h-5" />
-                  {isFutevolei ? 'Definir Vencedor da Quadra' : 'Abrir Placar Ao Vivo'}
-                </button>
-              )}
-            </section>
-          )}
-
-          {/* Queue */}
-          <section className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <Users className="w-4 h-4" /> Fila de Desafiantes ({koc.queue.length})
-              </h3>
-            </div>
-            {koc.queue.length === 0 ? (
-              <p className="text-xs text-slate-500">
-                Sem times aguardando na fila (apenas 2 times em quadra).
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {koc.queue.map((tid, idx) => {
-                  const tm = getTeam(tournament.teams, tid);
-                  return (
-                    <div
-                      key={`${tid}_${idx}`}
-                      className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-xs font-bold flex items-center gap-2"
-                    >
-                      <span className="text-amber-600 dark:text-amber-400">{idx + 1}º</span>
-                      {!isFutevolei && <span>{tm?.emblem}</span>}
-                      <span className="text-slate-900 dark:text-white">{tm?.name}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          {koc.matches.filter((m) => m.status === 'finished').length > 0 && (
-            <section className="space-y-2.5">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Partidas Realizadas
-              </h3>
-              <div className="grid sm:grid-cols-2 gap-2.5">
-                {koc.matches
-                  .filter((m) => m.status === 'finished')
-                  .slice()
-                  .reverse()
-                  .map((m) => (
-                    <MatchCard
-                      key={m.id}
-                      match={m}
-                      teams={tournament.teams}
-                      scoringMode={tournament.sport.scoringMode}
-                      isFutevolei={isFutevolei}
-                      readOnly={readOnly}
-                      onSelectMatch={handleMatchAction}
-                    />
-                  ))}
-              </div>
-            </section>
-          )}
-
-          {!readOnly && tournament.status !== 'finished' && (
-            <button
-              type="button"
-              onClick={onFinishManually}
-              className="w-full h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg"
-            >
-              <Flag className="w-5 h-5" />
-              Encerrar Rei da Quadra e Ver Campeão
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Direct Winner Selection Modal for Futevôlei (no score inputs) */}
-      {!readOnly && isFutevolei && directPickMatch && directTeamA && directTeamB && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  Jogo {directPickMatch.matchNumber}
-                  {directPickMatch.stageLabel ? ` • ${directPickMatch.stageLabel}` : ''}
-                </p>
-                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
-                  Quem venceu o confronto?
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Toque na dupla vencedora para avançar automaticamente.
-                </p>
-              </div>
+            {!readOnly && tournament.status !== 'finished' && (
               <button
                 type="button"
-                onClick={() => setDirectPickMatch(null)}
-                className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500"
+                onClick={onFinishManually}
+                className="w-full h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg"
               >
-                <X className="w-5 h-5" />
+                <Flag className="w-5 h-5" />
+                Encerrar Rei da Quadra e Ver Campeão
               </button>
-            </div>
+            )}
+          </div>
+        )}
 
-            <div className="space-y-3">
-              {[directTeamA, directTeamB].map((tm) => (
+        {/* Direct Winner Selection Modal for Futevôlei (no score inputs) */}
+        {!readOnly && isFutevolei && directPickMatch && directTeamA && directTeamB && (
+          <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+            <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    Jogo {formatMatchCode(directPickMatch.matchNumber, is12DoubleElim)}
+                    {directPickMatch.stageLabel ? ` • ${directPickMatch.stageLabel}` : ''}
+                  </p>
+                  <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
+                    {directPickMatch.status === 'finished'
+                      ? 'Corrigir vencedor do confronto'
+                      : 'Quem venceu o confronto?'}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {directPickMatch.status === 'finished'
+                      ? 'Ao alterar o vencedor, os confrontos dependentes serão recalculados automaticamente.'
+                      : 'Toque na dupla vencedora para avançar automaticamente.'}
+                  </p>
+                </div>
                 <button
-                  key={tm.id}
                   type="button"
-                  onClick={() => {
-                    onSelectDirectWinner?.(directPickMatch.id, tm.id);
-                    setDirectPickMatch(null);
-                  }}
-                  className="w-full min-h-[64px] px-5 py-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 text-left flex items-center justify-between gap-3 active:scale-[0.98] transition"
+                  onClick={() => setDirectPickMatch(null)}
+                  className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500"
                 >
-                  <div className="min-w-0">
-                    <p className="font-extrabold text-base text-slate-900 dark:text-white truncate">
-                      {tm.name}
-                    </p>
-                    {tm.players.length > 0 && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {tm.players.map((p) => p.name).join(' • ')}
-                      </p>
-                    )}
-                  </div>
-                  <span className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shrink-0">
-                    Venceu
-                  </span>
+                  <X className="w-5 h-5" />
                 </button>
-              ))}
+              </div>
+
+              <div className="space-y-3">
+                {[directTeamA, directTeamB].map((tm) => (
+                  <button
+                    key={tm.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectDirectWinner?.(directPickMatch.id, tm.id);
+                      setDirectPickMatch(null);
+                    }}
+                    className="w-full min-h-[64px] px-5 py-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 text-left flex items-center justify-between gap-3 active:scale-[0.98] transition"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-base text-slate-900 dark:text-white truncate">
+                        {tm.name}
+                      </p>
+                      {tm.players.length > 0 && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                          {tm.players.map((p) => p.name).join(' • ')}
+                        </p>
+                      )}
+                    </div>
+                    <span className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shrink-0">
+                      {directPickMatch.status === 'finished' &&
+                        directPickMatch.winnerId === tm.id
+                        ? 'Vencedor atual'
+                        : 'Venceu'}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </main>
-  );
-}
+        )}
+      </main>
+    );
+  }

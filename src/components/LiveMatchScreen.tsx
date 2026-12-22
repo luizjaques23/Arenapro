@@ -105,6 +105,7 @@ export function LiveMatchScreen({
       if (isSetsMode) {
         if (side === 'A') targetSet.scoreA = Math.max(0, targetSet.scoreA + delta);
         else targetSet.scoreB = Math.max(0, targetSet.scoreB + delta);
+        delete targetSet.winnerId;
         prevSets[idx] = targetSet;
       }
 
