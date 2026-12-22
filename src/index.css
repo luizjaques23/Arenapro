@@ -6,6 +6,9 @@
   :root {
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --font-score: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+    --arena-primary: #0131CD;
+    --arena-secondary: #FFFFFF;
+    --arena-impact: #B9FC01;
   }
 
   html,
@@ -13,19 +16,47 @@
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: contain;
+    overflow-x: clip;
   }
 
   body {
-    background-color: #faf6ee;
-    color: #0f172a;
+    background-color: #0131CD;
+    color: #FFFFFF;
+    min-height: 100vh;
+    min-height: 100dvh;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
 
   html.dark body {
-    background-color: #0b1120;
-    color: #f8fafc;
+    background-color: #011B73;
+    color: #FFFFFF;
   }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(185, 252, 1, 0.55) transparent;
+}
+
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
 .font-score {
@@ -34,31 +65,31 @@
 }
 
 .court-lines-light {
-  background-color: #faf6ee;
+  background-color: #0131CD;
 }
 
 .dark .court-lines-light {
-  background-color: #0b1120;
+  background-color: #011B73;
 }
 
 .court-grid-base {
   background-image:
-    linear-gradient(to right, rgba(217, 119, 6, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(217, 119, 6, 0.08) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
 .dark .court-grid-base {
   background-image:
-    linear-gradient(to right, rgba(52, 211, 153, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(52, 211, 153, 0.07) 1px, transparent 1px);
+    linear-gradient(to right, rgba(185, 252, 1, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
 .court-grid-glow {
   background-image:
-    linear-gradient(to right, rgba(16, 185, 129, 0.35) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(245, 158, 11, 0.32) 1px, transparent 1px);
+    linear-gradient(to right, rgba(185, 252, 1, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.28) 1px, transparent 1px);
   background-size: 32px 32px;
   -webkit-mask-image: radial-gradient(circle 260px at 50% 50%, #000 0%, transparent 75%);
   mask-image: radial-gradient(circle 260px at 50% 50%, #000 0%, transparent 75%);
@@ -66,8 +97,8 @@
 
 .dark .court-grid-glow {
   background-image:
-    linear-gradient(to right, rgba(52, 211, 153, 0.42) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(251, 191, 36, 0.35) 1px, transparent 1px);
+    linear-gradient(to right, rgba(185, 252, 1, 0.4) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.25) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
@@ -118,23 +149,23 @@
 }
 
 .grid-beam-emerald {
-  background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.9), #34d399, transparent);
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.65);
+  background: linear-gradient(90deg, transparent, rgba(185, 252, 1, 0.85), #B9FC01, transparent);
+  box-shadow: 0 0 10px rgba(185, 252, 1, 0.65);
 }
 
 .grid-beam-v.grid-beam-emerald,
 .grid-beam-v-rev.grid-beam-emerald {
-  background: linear-gradient(180deg, transparent, rgba(16, 185, 129, 0.9), #34d399, transparent);
+  background: linear-gradient(180deg, transparent, rgba(185, 252, 1, 0.85), #B9FC01, transparent);
 }
 
 .grid-beam-amber {
-  background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.9), #fbbf24, transparent);
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), #FFFFFF, transparent);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
 }
 
 .grid-beam-v.grid-beam-amber,
 .grid-beam-v-rev.grid-beam-amber {
-  background: linear-gradient(180deg, transparent, rgba(245, 158, 11, 0.9), #fbbf24, transparent);
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.8), #FFFFFF, transparent);
 }
 
 @keyframes beam-run-x {

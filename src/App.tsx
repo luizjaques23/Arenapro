@@ -522,7 +522,7 @@ export function App() {
     : getHeaderMeta();
 
   return (
-    <div className="relative min-h-screen court-lines-light text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="relative min-h-[100dvh] court-lines-light text-white transition-colors">
       <CourtGridBackground />
       {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
 
@@ -553,7 +553,7 @@ export function App() {
         ) : (
           <>
             {toast && (
-              <div className="fixed bottom-24 inset-x-4 max-w-sm mx-auto z-50 rounded-2xl bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 px-4 py-3 text-center text-xs font-extrabold shadow-2xl">
+              <div className="fixed bottom-24 inset-x-4 max-w-sm mx-auto z-50 rounded-2xl bg-[#B9FC01] text-[#041654] px-4 py-3 text-center text-xs font-extrabold shadow-2xl border border-[#041654]/15">
                 {toast}
               </div>
             )}

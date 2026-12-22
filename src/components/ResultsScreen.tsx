@@ -118,22 +118,22 @@ export function ResultsScreen({
 
       {/* Champion Hero */}
       {champion && (
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white p-6 sm:p-8 text-center border-2 border-amber-400/70 shadow-2xl space-y-3">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-400/30">
+        <section className="relative overflow-hidden rounded-3xl bg-[#01249B] dark:bg-[#011663] text-white p-6 sm:p-8 text-center border-2 border-[#B9FC01] shadow-2xl space-y-3">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#B9FC01] text-[#041654] flex items-center justify-center shadow-lg">
             <Trophy className="w-9 h-9" />
           </div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-amber-400">
+          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-[#B9FC01]">
             Campeão • {getSportDisplayName(tournament.sport)}
           </p>
-          <h2 className="font-score text-5xl sm:text-6xl font-extrabold uppercase tracking-wide">
+          <h2 className="font-score text-5xl sm:text-6xl font-extrabold uppercase tracking-wide text-white">
             {formatTeamLabel(champion.team.emblem, champion.team.name)}
           </h2>
           {champion.team.players.length > 0 && (
-            <p className="text-sm font-semibold text-emerald-300">
+            <p className="text-sm font-semibold text-white/85">
               {champion.team.players.map((p) => p.name).join('  •  ')}
             </p>
           )}
-          <div className="pt-2 flex items-center justify-center gap-4 text-xs font-bold text-slate-300">
+          <div className="pt-2 flex items-center justify-center gap-4 text-xs font-bold text-white/80">
             <span>{champion.wins} vitórias</span>
             {!isFutevolei && (
               <>
@@ -152,7 +152,7 @@ export function ResultsScreen({
         <button
           type="button"
           onClick={handlePdf}
-          className="h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/25 active:scale-[0.98] transition"
+          className="h-14 rounded-2xl bg-[#B9FC01] hover:brightness-95 text-[#041654] font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition"
         >
           <FileText className="w-5 h-5" />
           Gerar PDF
@@ -160,7 +160,7 @@ export function ResultsScreen({
         <button
           type="button"
           onClick={handleShare}
-          className="h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 active:scale-[0.98] transition"
+          className="h-14 rounded-2xl bg-white hover:bg-slate-50 text-[#0131CD] font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition"
         >
           <Share2 className="w-5 h-5" />
           Compartilhar
@@ -168,14 +168,14 @@ export function ResultsScreen({
       </section>
 
       {/* Exclusive Share Link */}
-      <section className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 p-3.5 flex items-center justify-between gap-3">
+      <section className="rounded-2xl bg-white dark:bg-[#01228E] border border-white/25 p-3.5 flex items-center justify-between gap-3 shadow-md">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <Share2 className="w-4 h-4 text-[#0131CD] dark:text-[#B9FC01] shrink-0" />
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
+            <p className="text-xs font-extrabold text-[#041654] dark:text-white">
               Link exclusivo do torneio (somente visualização)
             </p>
-            <p className="text-[11px] text-emerald-700 dark:text-emerald-400 truncate">
+            <p className="text-[11px] text-slate-600 dark:text-white/75 truncate">
               {shareUrl}
             </p>
           </div>
@@ -183,7 +183,7 @@ export function ResultsScreen({
         <button
           type="button"
           onClick={handleCopyShareLink}
-          className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
+          className="h-9 px-3 rounded-xl bg-[#0131CD] dark:bg-[#B9FC01] text-white dark:text-[#041654] text-xs font-extrabold flex items-center gap-1.5 shrink-0"
         >
           {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           {copiedLink ? 'Copiado!' : 'Copiar Link'}
@@ -332,7 +332,7 @@ export function ResultsScreen({
           <button
             type="button"
             onClick={onEditTeams}
-            className="h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm"
+            className="h-12 rounded-2xl bg-[#B9FC01] hover:brightness-95 text-[#041654] font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm"
           >
             <Pencil className="w-4 h-4" />
             EDITAR
@@ -341,7 +341,7 @@ export function ResultsScreen({
         <button
           type="button"
           onClick={onViewBracket}
-          className="h-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-bold text-xs flex items-center justify-center gap-1.5"
+          className="h-12 rounded-2xl bg-white dark:bg-[#01228E] text-[#041654] dark:text-white border border-white/25 font-bold text-xs flex items-center justify-center gap-1.5"
         >
           <GitFork className="w-4 h-4" />
           Chaves

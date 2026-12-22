@@ -39,18 +39,18 @@ export function HistoryScreen({
   return (
     <main className="max-w-3xl mx-auto px-4 py-6 pb-20 space-y-4">
       {pdfNotice && (
-        <div className="rounded-2xl bg-emerald-600 text-white px-4 py-3 text-sm font-bold shadow-lg">
+        <div className="rounded-2xl bg-[#B9FC01] text-[#041654] px-4 py-3 text-sm font-extrabold shadow-lg">
           {pdfNotice}
         </div>
       )}
 
       {sorted.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-10 text-center space-y-3">
-          <History className="w-12 h-12 mx-auto text-slate-400" />
-          <p className="font-extrabold text-slate-800 dark:text-slate-200">
+        <div className="rounded-3xl bg-white dark:bg-[#01228E] border border-white/25 p-10 text-center space-y-3 shadow-md">
+          <History className="w-12 h-12 mx-auto text-[#0131CD] dark:text-[#B9FC01]" />
+          <p className="font-extrabold text-[#041654] dark:text-white">
             Nenhum torneio salvo ainda
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-600 dark:text-white/75">
             Os campeonatos ficam disponíveis no sistema por 24 horas após a criação e são removidos automaticamente depois desse prazo para evitar acúmulos.
           </p>
         </div>
@@ -66,7 +66,7 @@ export function HistoryScreen({
             return (
               <div
                 key={t.id}
-                className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3"
+                className="rounded-3xl bg-white dark:bg-[#01228E] border border-white/25 p-4 sm:p-5 shadow-md space-y-3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -122,7 +122,7 @@ export function HistoryScreen({
                   <button
                     type="button"
                     onClick={() => onOpenTournament(t.id)}
-                    className="flex-1 min-w-[110px] h-11 px-3 rounded-xl bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5"
+                    className="flex-1 min-w-[110px] h-11 px-3 rounded-xl bg-[#0131CD] dark:bg-white text-white dark:text-[#041654] font-bold text-xs flex items-center justify-center gap-1.5"
                   >
                     <FolderOpen className="w-4 h-4" />
                     Abrir
@@ -130,7 +130,7 @@ export function HistoryScreen({
                   <button
                     type="button"
                     onClick={() => handlePdf(t)}
-                    className="flex-1 min-w-[110px] h-11 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5"
+                    className="flex-1 min-w-[110px] h-11 px-3 rounded-xl bg-[#B9FC01] hover:brightness-95 text-[#041654] font-extrabold text-xs flex items-center justify-center gap-1.5"
                   >
                     <FileText className="w-4 h-4" />
                     Gerar PDF

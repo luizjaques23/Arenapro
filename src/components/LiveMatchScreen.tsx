@@ -275,13 +275,13 @@ export function LiveMatchScreen({
   return (
     <main className="max-w-3xl mx-auto px-4 py-4 pb-28 space-y-4">
       {/* Match Status Bar */}
-      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-white dark:bg-[#01228E] border border-white/25 shadow-sm">
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-extrabold">
+          <span className="px-2.5 py-1 rounded-lg bg-[#B9FC01] text-[#041654] text-xs font-extrabold">
             Jogo {match.matchCode ?? match.matchNumber}
           </span>
           {isSetsMode && (
-            <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400">
+            <span className="text-xs font-extrabold text-[#0131CD] dark:text-[#B9FC01]">
               Set {currentSet.setNumber}
               {tournament.sport.setsToWin > 1
                 ? ` • Sets: ${match.scoreA} x ${match.scoreB}`
@@ -290,7 +290,7 @@ export function LiveMatchScreen({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-white/80 tabular-nums">
             <Clock className="w-3.5 h-3.5" />
             {formatTimer(elapsedSec)}
           </span>
@@ -402,7 +402,7 @@ export function LiveMatchScreen({
         <button
           type="button"
           onClick={closeCurrentSetAndAdvance}
-          className="w-full h-14 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg animate-bounce"
+          className="w-full h-14 rounded-2xl bg-[#B9FC01] hover:brightness-95 text-[#041654] font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg animate-bounce"
         >
           <Sparkles className="w-5 h-5" />
           {tournament.sport.setsToWin > 1 &&
@@ -429,12 +429,12 @@ export function LiveMatchScreen({
       )}
 
       {/* Sticky Finish Button */}
-      <div className="fixed bottom-0 inset-x-0 z-20 p-4 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-amber-200 dark:border-slate-800">
+      <div className="fixed bottom-0 inset-x-0 z-20 p-4 pb-safe bg-white/95 dark:bg-[#011B73]/95 backdrop-blur-md border-t border-[#0131CD]/15 dark:border-white/15">
         <div className="max-w-3xl mx-auto">
           <button
             type="button"
             onClick={handleFinishButton}
-            className="w-full h-14 rounded-2xl bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-xl active:scale-[0.99] transition"
+            className="w-full h-14 rounded-2xl bg-[#B9FC01] hover:brightness-95 text-[#041654] font-extrabold text-base flex items-center justify-center gap-2 shadow-xl active:scale-[0.99] transition"
           >
             <Flag className="w-5 h-5" />
             Finalizar Jogo

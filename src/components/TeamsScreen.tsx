@@ -294,14 +294,14 @@ export function TeamsScreen({
 
       {/* Exclusive Share Link Banner */}
       {shareUrl && (
-        <section className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 p-3.5 flex items-center justify-between gap-3">
+        <section className="rounded-2xl bg-white dark:bg-[#01228E] border border-white/25 p-3.5 flex items-center justify-between gap-3 shadow-md">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <Share2 className="w-4 h-4 text-[#0131CD] dark:text-[#B9FC01] shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
+              <p className="text-xs font-extrabold text-[#041654] dark:text-white">
                 Compartilhar Torneio (link exclusivo • somente visualização)
               </p>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-400 truncate">
+              <p className="text-[11px] text-slate-600 dark:text-white/75 truncate">
                 {shareUrl}
               </p>
             </div>
@@ -309,7 +309,7 @@ export function TeamsScreen({
           <button
             type="button"
             onClick={handleCopyShareLink}
-            className="h-9 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
+            className="h-9 px-3 rounded-xl bg-[#B9FC01] hover:brightness-95 text-[#041654] text-xs font-extrabold flex items-center gap-1.5 shrink-0"
           >
             {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {copiedLink ? 'Copiado!' : 'Compartilhar link'}
@@ -318,16 +318,16 @@ export function TeamsScreen({
       )}
 
       {/* Progress bar */}
-      <section className="rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-4 flex items-center justify-between gap-3">
+      <section className="rounded-2xl bg-white dark:bg-[#01228E] border border-white/25 p-4 flex items-center justify-between gap-3 shadow-md">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-extrabold">
+          <div className="w-10 h-10 rounded-xl bg-[#0131CD] text-[#B9FC01] flex items-center justify-center font-extrabold">
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+            <p className="text-sm font-extrabold text-[#041654] dark:text-white">
               {tournament.teams.length} de {tournament.targetTeamsCount} times cadastrados
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-white/70">
               Mínimo de 2 times para iniciar (ímpar gera chapéu automático)
             </p>
           </div>
@@ -336,7 +336,7 @@ export function TeamsScreen({
           <button
             type="button"
             onClick={handleFillSampleTeams}
-            className="h-10 px-3 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5 shrink-0"
+            className="h-10 px-3 rounded-xl bg-[#B9FC01] hover:brightness-95 text-[#041654] text-xs font-extrabold flex items-center gap-1.5 shrink-0"
           >
             <Sparkles className="w-4 h-4" />
             Completar exemplo
@@ -347,17 +347,17 @@ export function TeamsScreen({
       {/* Add / Edit Team Form */}
       <form
         onSubmit={handleSaveTeam}
-        className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-5 space-y-4 shadow-sm"
+        className="rounded-3xl bg-white dark:bg-[#01228E] border border-white/25 p-5 space-y-4 shadow-md"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#0131CD] dark:text-[#B9FC01]">
             {editingId ? 'Editar Time / Dupla' : 'Adicionar Time / Dupla'}
           </h2>
           {editingId && (
             <button
               type="button"
               onClick={() => resetForm(tournament.teams.length)}
-              className="text-xs font-bold text-slate-500 flex items-center gap-1"
+              className="text-xs font-bold text-slate-500 dark:text-white/75 flex items-center gap-1"
             >
               <X className="w-4 h-4" /> Cancelar
             </button>
@@ -372,7 +372,7 @@ export function TeamsScreen({
             if (formError) setFormError(null);
           }}
           placeholder="Nome do time ou dupla (opcional se preencher jogadores)"
-          className="w-full h-12 px-4 rounded-2xl bg-amber-50/50 dark:bg-slate-800 border-2 border-amber-200/80 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm font-bold text-slate-900 dark:text-white"
+          className="w-full h-12 px-4 rounded-2xl bg-slate-50 dark:bg-[#011B73] border-2 border-[#0131CD]/20 dark:border-white/20 focus:border-[#0131CD] dark:focus:border-[#B9FC01] outline-none text-sm font-bold text-[#041654] dark:text-white"
         />
 
         <div className="space-y-2">
@@ -476,7 +476,7 @@ export function TeamsScreen({
 
         <button
           type="submit"
-          className="w-full h-12 rounded-2xl bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition"
+          className="w-full h-12 rounded-2xl bg-[#0131CD] dark:bg-[#B9FC01] text-white dark:text-[#041654] font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition shadow-md"
         >
           <Plus className="w-5 h-5" />
           {editingId ? 'Salvar Alterações' : 'Adicionar Time'}
@@ -486,12 +486,12 @@ export function TeamsScreen({
       {/* Registered Teams List */}
       {tournament.teams.length > 0 && (
         <section className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-white/95">
               Times Inscritos ({tournament.teams.length})
             </h3>
             {hasDuplicateRegisteredNames && (
-              <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
+              <span className="text-xs font-bold text-[#B9FC01]">
                 Remova ou renomeie duplas duplicadas antes de iniciar
               </span>
             )}
@@ -500,11 +500,11 @@ export function TeamsScreen({
             {tournament.teams.map((team, idx) => (
               <div
                 key={team.id}
-                className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3"
+                className="rounded-2xl bg-white dark:bg-[#01228E] border border-white/25 p-3.5 flex items-center justify-between gap-3 shadow-sm"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {isFutevolei ? (
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-sm font-extrabold text-slate-700 dark:text-slate-200 shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#0131CD]/10 dark:bg-white/10 flex items-center justify-center text-sm font-extrabold text-[#0131CD] dark:text-[#B9FC01] shrink-0">
                       {idx + 1}
                     </div>
                   ) : (
@@ -516,10 +516,10 @@ export function TeamsScreen({
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                    <p className="font-extrabold text-sm text-[#041654] dark:text-white truncate">
                       {isFutevolei ? team.name : `${idx + 1}. ${team.name}`}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-xs text-slate-500 dark:text-white/70 truncate">
                       {team.players.length > 0
                         ? team.players.map((p) => p.name).join(' • ')
                         : 'Sem jogadores listados'}
@@ -531,7 +531,7 @@ export function TeamsScreen({
                     type="button"
                     onClick={() => handleEdit(team)}
                     aria-label="Editar time"
-                    className="h-9 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"
+                    className="h-9 px-2.5 rounded-xl bg-[#0131CD]/10 dark:bg-white/10 border border-[#0131CD]/20 dark:border-white/20 text-[#0131CD] dark:text-[#B9FC01] text-xs font-extrabold flex items-center justify-center gap-1 hover:bg-[#0131CD]/20 transition"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     EDITAR
@@ -552,7 +552,7 @@ export function TeamsScreen({
       )}
 
       {/* Sticky Start Bar */}
-      <div className="fixed bottom-0 inset-x-0 z-20 p-4 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-amber-200 dark:border-slate-800">
+      <div className="fixed bottom-0 inset-x-0 z-20 p-4 pb-safe bg-white/95 dark:bg-[#011B73]/95 backdrop-blur-md border-t border-[#0131CD]/15 dark:border-white/15">
         <div className="max-w-3xl mx-auto flex items-center gap-3">
           {showShuffleButton && (
             <button
@@ -560,8 +560,8 @@ export function TeamsScreen({
               onClick={() => setShuffleOnStart((s) => !s)}
               className={`h-14 px-4 rounded-2xl border-2 font-bold text-xs flex items-center gap-2 shrink-0 transition ${
                 shuffleOnStart
-                  ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-500'
+                  ? 'border-[#0131CD] dark:border-[#B9FC01] bg-[#0131CD]/10 dark:bg-[#B9FC01]/15 text-[#0131CD] dark:text-[#B9FC01]'
+                  : 'border-slate-200 dark:border-white/20 text-slate-500 dark:text-white/70'
               }`}
             >
               <Shuffle className="w-4 h-4" />
@@ -588,7 +588,7 @@ export function TeamsScreen({
                   : shuffleOnStart,
               )
             }
-            className="flex-1 h-14 rounded-2xl bg-emerald-600 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white disabled:text-slate-500 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 active:scale-[0.99] transition"
+            className="flex-1 h-14 rounded-2xl bg-[#B9FC01] hover:brightness-95 disabled:bg-slate-300 dark:disabled:bg-white/15 text-[#041654] disabled:text-slate-500 dark:disabled:text-white/40 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-black/20 active:scale-[0.99] transition"
           >
             <Play className="w-5 h-5 fill-current" />
             Gerar Jogos e Iniciar

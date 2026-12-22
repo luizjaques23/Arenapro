@@ -110,10 +110,10 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
     <main className="max-w-3xl mx-auto px-4 py-6 pb-24">
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Tournament Name */}
-        <section className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-5 space-y-3 shadow-sm">
+        <section className="rounded-3xl bg-white dark:bg-[#01228E] border border-[#0131CD]/15 dark:border-white/15 p-5 space-y-3 shadow-md">
           <label
             htmlFor="tournament-name"
-            className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            className="block text-xs font-extrabold uppercase tracking-wider text-[#0131CD] dark:text-[#B9FC01]"
           >
             Nome do Campeonato
           </label>
@@ -123,13 +123,13 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ex: Torneio Praia de Domingo"
-            className="w-full h-14 px-4 rounded-2xl bg-amber-50/60 dark:bg-slate-800 border-2 border-amber-200 dark:border-slate-700 focus:border-emerald-500 outline-none text-base font-bold text-slate-900 dark:text-white"
+            className="w-full h-14 px-4 rounded-2xl bg-slate-50 dark:bg-[#011B73] border-2 border-[#0131CD]/20 dark:border-white/20 focus:border-[#0131CD] dark:focus:border-[#B9FC01] outline-none text-base font-bold text-[#041654] dark:text-white"
           />
         </section>
 
         {/* Modality */}
-        <section className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <section className="rounded-3xl bg-white dark:bg-[#01228E] border border-[#0131CD]/15 dark:border-white/15 p-5 space-y-4 shadow-md">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0131CD] dark:text-[#B9FC01]">
             Modalidade
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -141,17 +141,17 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
                   type="button"
                   onClick={() => handleSelectSport(preset.id)}
                   className={`p-3.5 rounded-2xl border-2 text-left transition active:scale-[0.98] ${selected
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40'
+                    ? 'border-[#0131CD] dark:border-[#B9FC01] bg-[#0131CD]/10 dark:bg-[#B9FC01]/15'
+                    : 'border-slate-200 dark:border-white/15 bg-slate-50/70 dark:bg-[#011B73]/60'
                     }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="font-extrabold text-sm text-slate-900 dark:text-white">
+                    <span className="font-extrabold text-sm text-[#041654] dark:text-white">
                       {preset.label}
                     </span>
-                    {selected && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
+                    {selected && <Check className="w-4 h-4 text-[#0131CD] dark:text-[#B9FC01] shrink-0" />}
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-600 dark:text-white/70 mt-1">
                     {preset.tagline}
                   </p>
                 </button>
@@ -265,8 +265,8 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
         </section>
 
         {/* Format */}
-        <section className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-5 space-y-3 shadow-sm">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <section className="rounded-3xl bg-white dark:bg-[#01228E] border border-[#0131CD]/15 dark:border-white/15 p-5 space-y-3 shadow-md">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0131CD] dark:text-[#B9FC01]">
             Formato do Torneio
           </h2>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -274,15 +274,15 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
               type="button"
               onClick={() => setFormat('bracket')}
               className={`p-4 rounded-2xl border-2 text-left transition flex items-center gap-3 ${format === 'bracket'
-                ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
-                : 'border-slate-200 dark:border-slate-800'
+                ? 'border-[#0131CD] dark:border-[#B9FC01] bg-[#0131CD]/10 dark:bg-[#B9FC01]/15'
+                : 'border-slate-200 dark:border-white/15'
                 }`}
             >
-              <div className="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#0131CD] dark:bg-[#B9FC01] text-white dark:text-[#041654] flex items-center justify-center shrink-0">
                 <GitFork className="w-5 h-5" />
               </div>
               <div>
-                <p className="font-extrabold text-sm text-slate-900 dark:text-white">
+                <p className="font-extrabold text-sm text-[#041654] dark:text-white">
                   Chaveamento Híbrido
                 </p>
               </div>
@@ -292,18 +292,18 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
               type="button"
               onClick={() => setFormat('king_of_court')}
               className={`p-4 rounded-2xl border-2 text-left transition flex items-start gap-3 ${format === 'king_of_court'
-                ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40'
-                : 'border-slate-200 dark:border-slate-800'
+                ? 'border-[#0131CD] dark:border-[#B9FC01] bg-[#0131CD]/10 dark:bg-[#B9FC01]/15'
+                : 'border-slate-200 dark:border-white/15'
                 }`}
             >
-              <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#B9FC01] text-[#041654] flex items-center justify-center shrink-0">
                 <Crown className="w-5 h-5" />
               </div>
               <div>
-                <p className="font-extrabold text-sm text-slate-900 dark:text-white">
+                <p className="font-extrabold text-sm text-[#041654] dark:text-white">
                   Rei da Quadra
                 </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                <p className="text-xs text-slate-600 dark:text-white/75 mt-1">
                   Jogo contínuo em quadra única: quem ganha fica, quem perde vai para o fim da fila.
                 </p>
               </div>
@@ -312,12 +312,12 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
         </section>
 
         {/* Number of Teams */}
-        <section className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-5 space-y-3 shadow-sm">
+        <section className="rounded-3xl bg-white dark:bg-[#01228E] border border-[#0131CD]/15 dark:border-white/15 p-5 space-y-3 shadow-md">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0131CD] dark:text-[#B9FC01]">
               Quantidade Prevista de Times / Duplas
             </h2>
-            <span className="font-score text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+            <span className="font-score text-3xl font-extrabold text-[#0131CD] dark:text-[#B9FC01]">
               {targetTeamsCount}
             </span>
           </div>
@@ -329,8 +329,8 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
                 type="button"
                 onClick={() => setTargetTeamsCount(n)}
                 className={`h-11 px-4 rounded-xl font-extrabold text-sm border-2 transition ${targetTeamsCount === n
-                  ? 'border-emerald-500 bg-emerald-500 text-slate-950'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                  ? 'border-[#0131CD] dark:border-[#B9FC01] bg-[#B9FC01] text-[#041654]'
+                  : 'border-slate-200 dark:border-white/15 text-[#041654] dark:text-white'
                   }`}
               >
                 {n}
@@ -340,14 +340,14 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
               <button
                 type="button"
                 onClick={() => setTargetTeamsCount((n) => Math.max(2, n - 1))}
-                className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"
+                className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-white/10 text-[#041654] dark:text-white flex items-center justify-center"
               >
                 <Minus className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setTargetTeamsCount((n) => Math.min(32, n + 1))}
-                className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"
+                className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-white/10 text-[#041654] dark:text-white flex items-center justify-center"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -356,21 +356,21 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
         </section>
 
         {/* Mandatory Numeric Password Section */}
-        <section className="rounded-3xl bg-white dark:bg-slate-900 border-2 border-emerald-500/40 dark:border-emerald-500/30 p-5 space-y-3 shadow-sm">
+        <section className="rounded-3xl bg-white dark:bg-[#01228E] border-2 border-[#B9FC01]/70 p-5 space-y-3 shadow-md">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="tournament-pin"
-              className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400"
+              className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0131CD] dark:text-[#B9FC01]"
             >
               <Lock className="w-4 h-4" />
               Senha Numérica do Torneio (Obrigatória)
             </label>
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-white/70">
               {pin.length}/{MIN_PIN_LENGTH}+ dígitos
             </span>
           </div>
 
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-slate-600 dark:text-white/75">
             Defina uma senha apenas com números (mínimo de {MIN_PIN_LENGTH} dígitos) para proteger a edição e o gerenciamento deste campeonato.
           </p>
 
@@ -385,18 +385,18 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
               value={pin}
               onChange={(e) => handlePinChange(e.target.value)}
               placeholder="Ex: 1234 (somente números)"
-              className={`w-full h-14 pl-4 pr-12 rounded-2xl bg-amber-50/60 dark:bg-slate-800 border-2 outline-none text-lg font-extrabold tracking-widest text-slate-900 dark:text-white ${pinError
+              className={`w-full h-14 pl-4 pr-12 rounded-2xl bg-slate-50 dark:bg-[#011B73] border-2 outline-none text-lg font-extrabold tracking-widest text-[#041654] dark:text-white ${pinError
                 ? 'border-rose-500 focus:border-rose-500'
                 : isValidNumericPin(pin)
-                  ? 'border-emerald-500 focus:border-emerald-500'
-                  : 'border-amber-200 dark:border-slate-700 focus:border-emerald-500'
+                  ? 'border-[#0131CD] dark:border-[#B9FC01]'
+                  : 'border-slate-200 dark:border-white/20 focus:border-[#0131CD]'
                 }`}
             />
             <button
               type="button"
               onClick={() => setShowPin((v) => !v)}
               aria-label={showPin ? 'Ocultar senha' : 'Mostrar senha'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl text-slate-500 hover:text-[#0131CD] dark:text-white/70 dark:hover:text-white flex items-center justify-center"
             >
               {showPin ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
@@ -411,7 +411,7 @@ export function SetupScreen({ onCreate }: SetupScreenProps) {
 
         <button
           type="submit"
-          className="w-full h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-base shadow-xl shadow-emerald-600/25 active:scale-[0.99] transition"
+          className="w-full h-14 rounded-2xl bg-[#B9FC01] hover:brightness-95 text-[#041654] font-extrabold text-base shadow-xl shadow-black/20 active:scale-[0.99] transition"
         >
           Salvar Torneio e Cadastrar Times
         </button>

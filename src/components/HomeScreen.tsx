@@ -45,19 +45,19 @@ export function HomeScreen({
 
   return (
     <main className="max-w-3xl mx-auto px-4 py-6 space-y-6 pb-12">
-      {/* Hero Card - Arena / Sand Court aesthetic */}
-      <section className="relative overflow-hidden rounded-3xl bg-slate-900 text-white p-6 sm:p-8 shadow-xl border border-emerald-500/30">
+      {/* Hero Card - 60% #0131CD + 30% #FFFFFF + 10% #B9FC01 */}
+      <section className="relative overflow-hidden rounded-3xl bg-[#01249B] dark:bg-[#011663] text-white p-6 sm:p-8 shadow-2xl border-2 border-white/25">
         {/* Court line accent */}
-        <div className="absolute right-4 top-4 bottom-4 w-24 border-2 border-white/10 rounded-2xl pointer-events-none" />
-        <div className="absolute -right-6 -bottom-6 opacity-15 pointer-events-none">
+        <div className="absolute right-4 top-4 bottom-4 w-24 border-2 border-white/15 rounded-2xl pointer-events-none" />
+        <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
           <FutevoleiBall className="w-40 h-40" />
         </div>
 
         <div className="relative space-y-4">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-wider border border-emerald-400/30">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#B9FC01]/20 text-[#B9FC01] text-xs font-extrabold uppercase tracking-wider border border-[#B9FC01]/50">
             100% Offline • Tempo Real
           </span>
-          <h2 className="font-score text-4xl sm:text-5xl font-extrabold uppercase tracking-wide leading-none">
+          <h2 className="font-score text-4xl sm:text-5xl font-extrabold uppercase tracking-wide leading-none text-white">
             Gerencie seu Torneio na Quadra
           </h2>
 
@@ -65,7 +65,7 @@ export function HomeScreen({
             <button
               type="button"
               onClick={onNewTournament}
-              className="h-14 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition"
+              className="h-14 px-6 rounded-2xl bg-[#B9FC01] hover:brightness-95 text-[#041654] font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-black/20 active:scale-[0.98] transition"
             >
               <Plus className="w-6 h-6 stroke-[2.75]" />
               Novo Torneio
@@ -73,9 +73,9 @@ export function HomeScreen({
             <button
               type="button"
               onClick={onOpenHistory}
-              className="h-14 px-5 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center gap-2 border border-white/15 active:scale-[0.98] transition"
+              className="h-14 px-5 rounded-2xl bg-white/15 hover:bg-white/20 text-white font-bold text-sm flex items-center justify-center gap-2 border border-white/30 active:scale-[0.98] transition"
             >
-              <History className="w-5 h-5 text-amber-400" />
+              <History className="w-5 h-5 text-[#B9FC01]" />
               Histórico ({finishedCount})
             </button>
           </div>
@@ -85,11 +85,11 @@ export function HomeScreen({
       {/* Created / Saved Tournaments Listing */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          <h3 className="text-sm font-extrabold uppercase tracking-wider text-white/95">
             Torneios Criados ({sortedTournaments.length})
           </h3>
           {sortedTournaments.length > 0 && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               {[
                 { id: 'all', label: `Todos (${sortedTournaments.length})` },
                 { id: 'active', label: `Ativos (${activeCount})` },
@@ -99,10 +99,10 @@ export function HomeScreen({
                   key={tab.id}
                   type="button"
                   onClick={() => setFilter(tab.id as typeof filter)}
-                  className={`h-8 px-2.5 rounded-xl text-[11px] font-extrabold transition ${
+                  className={`h-8 px-3 rounded-xl text-[11px] font-extrabold transition ${
                     filter === tab.id
-                      ? 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950'
-                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                      ? 'bg-[#B9FC01] text-[#041654] shadow-sm'
+                      : 'bg-white/15 hover:bg-white/25 border border-white/25 text-white'
                   }`}
                 >
                   {tab.label}
@@ -113,18 +113,18 @@ export function HomeScreen({
         </div>
 
         {sortedTournaments.length === 0 ? (
-          <div className="rounded-3xl border-2 border-dashed border-amber-300/80 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 p-8 text-center space-y-2">
-            <FutevoleiBall className="w-12 h-12 mx-auto opacity-80" />
-            <p className="font-bold text-slate-800 dark:text-slate-200">
+          <div className="rounded-3xl border-2 border-dashed border-white/35 bg-white/95 dark:bg-[#01228E]/95 p-8 text-center space-y-2 shadow-lg">
+            <FutevoleiBall className="w-12 h-12 mx-auto" />
+            <p className="font-extrabold text-[#041654] dark:text-white">
               Nenhum torneio criado ainda
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#0131CD]/75 dark:text-white/75">
               Toque em &ldquo;Novo Torneio&rdquo; para cadastrar as duplas e começar os jogos.
             </p>
           </div>
         ) : visibleTournaments.length === 0 ? (
-          <div className="rounded-3xl border border-amber-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 p-7 text-center space-y-2">
-            <p className="font-bold text-sm text-slate-700 dark:text-slate-300">
+          <div className="rounded-3xl border border-white/25 bg-white/95 dark:bg-[#01228E]/95 p-7 text-center space-y-2 shadow-lg">
+            <p className="font-bold text-sm text-[#041654] dark:text-white">
               {filter === 'active'
                 ? 'Nenhum torneio em andamento no momento'
                 : 'Nenhum torneio finalizado disponível'}
@@ -132,7 +132,7 @@ export function HomeScreen({
             <button
               type="button"
               onClick={() => setFilter('all')}
-              className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline"
+              className="text-xs font-extrabold text-[#0131CD] dark:text-[#B9FC01] hover:underline"
             >
               Ver todos os torneios ({sortedTournaments.length})
             </button>
@@ -155,36 +155,36 @@ export function HomeScreen({
                   key={t.id}
                   type="button"
                   onClick={() => onOpenTournament(t.id)}
-                  className="w-full text-left rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-4 shadow-sm hover:border-emerald-500 dark:hover:border-emerald-500 flex items-center justify-between gap-4 active:scale-[0.99] transition"
+                  className="w-full text-left rounded-2xl bg-white dark:bg-[#01228E] border-2 border-white/90 dark:border-white/15 p-4 shadow-md hover:border-[#B9FC01] dark:hover:border-[#B9FC01] flex items-center justify-between gap-4 active:scale-[0.99] transition"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                      <Trophy className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+                    <div className="w-12 h-12 rounded-2xl bg-[#0131CD]/10 dark:bg-white/10 flex items-center justify-center shrink-0">
+                      <Trophy className="w-6 h-6 text-[#0131CD] dark:text-[#B9FC01]" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-extrabold text-base text-slate-900 dark:text-white truncate">
+                        <span className="font-extrabold text-base text-[#041654] dark:text-white truncate">
                           {t.name}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
                             t.status === 'finished'
-                              ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                              : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                              ? 'bg-[#0131CD] text-white dark:bg-white/15 dark:text-white'
+                              : 'bg-[#B9FC01] text-[#041654]'
                           }`}
                         >
                           {statusLabel}
                         </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0131CD]/10 dark:bg-white/10 text-[#0131CD] dark:text-white/85">
                           <Lock className="w-2.5 h-2.5" /> Senha
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      <p className="text-xs text-slate-600 dark:text-white/75 mt-0.5 truncate">
                         {sportName} • {formatName} • {t.teams.length} duplas/times
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
+                  <ChevronRight className="w-5 h-5 text-[#0131CD] dark:text-[#B9FC01] shrink-0" />
                 </button>
               );
             })}
@@ -193,9 +193,9 @@ export function HomeScreen({
       </section>
 
       {showIosInstallHint && (
-        <section className="rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 p-4 flex items-start gap-3">
-          <Smartphone className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
-          <div className="text-xs text-sky-900 dark:text-sky-200 space-y-1">
+        <section className="rounded-2xl bg-white dark:bg-[#01228E] border border-white/30 p-4 flex items-start gap-3 shadow-md">
+          <Smartphone className="w-5 h-5 text-[#0131CD] dark:text-[#B9FC01] shrink-0 mt-0.5" />
+          <div className="text-xs text-[#041654] dark:text-white/90 space-y-1">
             <p className="font-bold">Dica para instalar no iPhone (Safari):</p>
             <p>
               Toque no botão <strong>Compartilhar</strong> e depois em{' '}
@@ -207,11 +207,11 @@ export function HomeScreen({
 
       {/* Developer Footer */}
       <footer className="mt-14 sm:mt-16 pt-6 pb-6 flex flex-col items-center text-center gap-2.5">
-        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <p className="text-[11px] font-medium text-white/80">
           © {new Date().getFullYear()} ArenaPro - Torneios • Todos os direitos reservados.
         </p>
         <div className="flex items-center justify-center gap-2 pt-0.5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="text-xs font-medium text-white/85">
             Desenvolvido por
           </p>
           <a

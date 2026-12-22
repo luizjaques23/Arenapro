@@ -110,19 +110,19 @@ export function PublicWatchScreen({
     <div className="space-y-4 pb-16">
       {/* Shared Read-Only Top Banner */}
       <div className="max-w-6xl mx-auto px-4 pt-4">
-        <div className="rounded-2xl bg-emerald-600 text-white px-4 py-3 flex items-center justify-between gap-3 shadow-md">
+        <div className="rounded-2xl bg-white dark:bg-[#01228E] text-[#041654] dark:text-white px-4 py-3 flex items-center justify-between gap-3 shadow-md border border-white/25">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Eye className="w-4 h-4 shrink-0" />
+            <Eye className="w-4 h-4 text-[#0131CD] dark:text-[#B9FC01] shrink-0" />
             <div className="min-w-0">
               <p className="text-xs font-extrabold uppercase tracking-wider">
                 {tournament.name} • {statusLabel}
               </p>
-              <p className="text-[11px] text-emerald-100 truncate">
+              <p className="text-[11px] text-slate-600 dark:text-white/75 truncate">
                 {sportName} • Atualização automática • Acesso público sem senha
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold shrink-0">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B9FC01] text-[#041654] text-[11px] font-extrabold shrink-0">
             <Lock className="w-3 h-3" /> Somente visualização
           </span>
         </div>

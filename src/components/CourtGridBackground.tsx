@@ -12,19 +12,19 @@ export function CourtGridBackground() {
 
       {/* Soft highlighted 32x32 grid cells pulsing gently */}
       <div
-        className="absolute w-8 h-8 rounded-[2px] bg-emerald-400/15 dark:bg-emerald-400/20 animate-cell-pulse"
+        className="absolute w-8 h-8 rounded-[2px] bg-[#B9FC01]/20 animate-cell-pulse"
         style={{ top: 128, left: 64, animationDelay: '0s' }}
       />
       <div
-        className="absolute w-8 h-8 rounded-[2px] bg-amber-400/20 dark:bg-amber-400/20 animate-cell-pulse"
+        className="absolute w-8 h-8 rounded-[2px] bg-white/15 animate-cell-pulse"
         style={{ top: 256, left: 224, animationDelay: '1.8s' }}
       />
       <div
-        className="absolute w-8 h-8 rounded-[2px] bg-emerald-400/15 dark:bg-emerald-400/20 animate-cell-pulse hidden sm:block"
+        className="absolute w-8 h-8 rounded-[2px] bg-[#B9FC01]/20 animate-cell-pulse hidden sm:block"
         style={{ top: 192, left: 544, animationDelay: '3.1s' }}
       />
       <div
-        className="absolute w-8 h-8 rounded-[2px] bg-amber-400/20 dark:bg-amber-400/20 animate-cell-pulse"
+        className="absolute w-8 h-8 rounded-[2px] bg-white/15 animate-cell-pulse"
         style={{ top: 448, left: 128, animationDelay: '2.4s' }}
       />
 

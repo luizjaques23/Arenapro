@@ -21,10 +21,10 @@ export default defineConfig({
         short_name: 'ArenaPro',
         description:
           'Controle torneios em tempo real: chaveamento vencedores x perdedores, Rei da Quadra, placar ao vivo e PDF offline.',
-        theme_color: '#0f172a',
-        background_color: '#faf6ee',
+        theme_color: '#0131CD',
+        background_color: '#0131CD',
         display: 'standalone',
-        orientation: 'portrait-primary',
+        orientation: 'any',
         start_url: '/',
         scope: '/',
         lang: 'pt-BR',

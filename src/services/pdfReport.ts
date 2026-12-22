@@ -5,15 +5,14 @@ import type { Match, Team, Tournament } from '../types/tournament';
 import { formatDateForFilename, slugifyFilename } from './storage';
 
 function drawEmblemLogo(doc: jsPDF, cx: number, cy: number, r: number): void {
-  doc.setFillColor(16, 185, 129); // Emerald
+  doc.setFillColor(185, 252, 1); // #B9FC01 Impact
   doc.circle(cx, cy, r, 'F');
-  doc.setDrawColor(255, 255, 255);
+  doc.setDrawColor(1, 49, 205);
   doc.setLineWidth(0.7);
   doc.circle(cx, cy, r * 0.78, 'S');
-  // Stylized futevolei ball pentagon/arcs
   doc.line(cx - r * 0.7, cy, cx + r * 0.7, cy);
   doc.line(cx, cy - r * 0.7, cx, cy + r * 0.7);
-  doc.setFillColor(245, 158, 11); // Amber accent
+  doc.setFillColor(255, 255, 255);
   doc.circle(cx, cy, r * 0.25, 'F');
 }
 
@@ -61,8 +60,8 @@ export function generateTournamentPdf(tournament: Tournament): string {
     }
   };
 
-  // Header Banner
-  doc.setFillColor(15, 23, 42); // Slate 900
+  // Header Banner (#0131CD Principal + #FFFFFF + #B9FC01)
+  doc.setFillColor(1, 49, 205);
   doc.roundedRect(margin, y, contentWidth, 28, 3, 3, 'F');
   drawEmblemLogo(doc, margin + 12, y + 14, 7.5);
 
@@ -82,11 +81,11 @@ export function generateTournamentPdf(tournament: Tournament): string {
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(226, 232, 240);
   doc.text(`${sportName}  •  ${formatName}  •  ${dateStr}`, margin + 24, y + 19.5);
 
   doc.setFontSize(8);
-  doc.setTextColor(52, 211, 153);
+  doc.setTextColor(185, 252, 1);
   doc.text('ARENA PRO TORNEIOS', pageWidth - margin - 4, y + 19.5, { align: 'right' });
 
   y += 35;
