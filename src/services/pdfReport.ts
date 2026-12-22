@@ -18,7 +18,7 @@ function drawEmblemLogo(doc: jsPDF, cx: number, cy: number, r: number): void {
 }
 
 function getTeamName(teams: Team[], teamId: string | null | undefined): string {
-  if (!teamId) return 'BYE';
+  if (!teamId) return 'Chapéu';
   return teams.find((t) => t.id === teamId)?.name ?? 'Time';
 }
 
@@ -33,7 +33,7 @@ function formatMatchScore(
       ? 'Não necessária (campeão no Jogo 22)'
       : 'Dispensado (opcional)';
   }
-  if (match.isBye) return 'BYE (Avanço automático)';
+  if (match.isBye) return 'Chapéu (Avanço automático)';
   if (match.status !== 'finished') return 'Pendente';
   if (isFutevolei) {
     return `Vencedor: ${getTeamName(teams, match.winnerId)}`;
@@ -211,10 +211,10 @@ export function generateTournamentPdf(tournament: Tournament): string {
         ? getTeamName(tournament.teams, m.teamAId)
         : (m.slotALabel ?? 'A definir');
       const nameB = m.isBye
-        ? 'BYE'
-        : m.teamBId
-          ? getTeamName(tournament.teams, m.teamBId)
-          : (m.slotBLabel ?? 'A definir');
+          ? 'Chapéu'
+          : m.teamBId
+            ? getTeamName(tournament.teams, m.teamBId)
+            : (m.slotBLabel ?? 'A definir');
       const scoreText = formatMatchScore(
         m,
         tournament.sport.scoringMode,
@@ -230,8 +230,8 @@ export function generateTournamentPdf(tournament: Tournament): string {
       const label = m.isSkipped
         ? `Jogo ${numLabel}${stagePrefix}`
         : m.isBye
-          ? `Jogo ${numLabel}${stagePrefix}: ${nameA} — Avanço automático (BYE)`
-          : `Jogo ${numLabel}${stagePrefix}: ${nameA}  vs  ${nameB}`;
+            ? `Jogo ${numLabel}${stagePrefix}: ${nameA} — Avanço automático (Chapéu)`
+            : `Jogo ${numLabel}${stagePrefix}: ${nameA}  vs  ${nameB}`;
       doc.text(label.slice(0, 66), margin + 4, y + 4);
 
       doc.setFont('helvetica', 'bold');

@@ -185,9 +185,9 @@ const HYBRID_16_SPECS: HybridNodeSpec[] = [
     blockNumber: 1,
     entryAIndex: 0,
     entryBIndex: 1,
-    slotALabel: 'Entrada 1',
-    slotBLabel: 'Entrada 2',
-    destWinnerLabel: 'V1 → Jogo 9',
+    slotALabel: 'D1',
+    slotBLabel: 'D2',
+    destWinnerLabel: 'V1 → Jogo 09',
     destLoserLabel: 'P1 → Jogo 16',
     nextWinnerMatchNumber: 9,
     nextWinnerSlot: 'A',
@@ -203,9 +203,9 @@ const HYBRID_16_SPECS: HybridNodeSpec[] = [
     blockNumber: 1,
     entryAIndex: 2,
     entryBIndex: 3,
-    slotALabel: 'Entrada 3',
-    slotBLabel: 'Entrada 4',
-    destWinnerLabel: 'V2 → Jogo 9',
+    slotALabel: 'D3',
+    slotBLabel: 'D4',
+    destWinnerLabel: 'V2 → Jogo 09',
     destLoserLabel: 'P2 → Jogo 16',
     nextWinnerMatchNumber: 9,
     nextWinnerSlot: 'B',
@@ -221,8 +221,8 @@ const HYBRID_16_SPECS: HybridNodeSpec[] = [
     blockNumber: 1,
     entryAIndex: 4,
     entryBIndex: 5,
-    slotALabel: 'Entrada 5',
-    slotBLabel: 'Entrada 6',
+    slotALabel: 'D5',
+    slotBLabel: 'D6',
     destWinnerLabel: 'V3 → Jogo 10',
     destLoserLabel: 'P3 → Jogo 15',
     nextWinnerMatchNumber: 10,
@@ -239,8 +239,8 @@ const HYBRID_16_SPECS: HybridNodeSpec[] = [
     blockNumber: 1,
     entryAIndex: 6,
     entryBIndex: 7,
-    slotALabel: 'Entrada 7',
-    slotBLabel: 'Entrada 8',
+    slotALabel: 'D7',
+    slotBLabel: 'D8',
     destWinnerLabel: 'V4 → Jogo 10',
     destLoserLabel: 'P4 → Jogo 15',
     nextWinnerMatchNumber: 10,
@@ -257,8 +257,8 @@ const HYBRID_16_SPECS: HybridNodeSpec[] = [
     blockNumber: 1,
     entryAIndex: 8,
     entryBIndex: 9,
-    slotALabel: 'Entrada 9',
-    slotBLabel: 'Entrada 10',
+    slotALabel: 'D9',
+    slotBLabel: 'D10',
     destWinnerLabel: 'V5 → Jogo 11',
     destLoserLabel: 'P5 → Jogo 14',
     nextWinnerMatchNumber: 11,
@@ -275,8 +275,8 @@ const HYBRID_16_SPECS: HybridNodeSpec[] = [
     blockNumber: 1,
     entryAIndex: 10,
     entryBIndex: 11,
-    slotALabel: 'Entrada 11',
-    slotBLabel: 'Entrada 12',
+    slotALabel: 'D11',
+    slotBLabel: 'D12',
     destWinnerLabel: 'V6 → Jogo 11',
     destLoserLabel: 'P6 → Jogo 14',
     nextWinnerMatchNumber: 11,
@@ -293,8 +293,8 @@ const HYBRID_16_SPECS: HybridNodeSpec[] = [
     blockNumber: 1,
     entryAIndex: 12,
     entryBIndex: 13,
-    slotALabel: 'Entrada 13',
-    slotBLabel: 'Entrada 14',
+    slotALabel: 'D13',
+    slotBLabel: 'D14',
     destWinnerLabel: 'V7 → Jogo 12',
     destLoserLabel: 'P7 → Jogo 13',
     nextWinnerMatchNumber: 12,
@@ -311,8 +311,8 @@ const HYBRID_16_SPECS: HybridNodeSpec[] = [
     blockNumber: 1,
     entryAIndex: 14,
     entryBIndex: 15,
-    slotALabel: 'Entrada 15',
-    slotBLabel: 'Entrada 16',
+    slotALabel: 'D15',
+    slotBLabel: 'D16',
     destWinnerLabel: 'V8 → Jogo 12',
     destLoserLabel: 'P8 → Jogo 13',
     nextWinnerMatchNumber: 12,
@@ -2350,9 +2350,10 @@ export function startTournament(
     throw new Error('É necessário cadastrar pelo menos 2 times para iniciar.');
   }
 
-  // Para 12 duplas (D1..D12), respeita a opção de sorteio inicial; demais formatos de Futevôlei mantêm sequência fixa
+  // Para 12 e 16 duplas (D1..D12 / D1..D16), respeita a opção de sorteio inicial; demais formatos de Futevôlei mantêm sequência fixa
   const shouldShuffle =
-    tournament.teams.length === 12 && tournament.format === 'bracket'
+      (tournament.teams.length === 12 || tournament.teams.length === 16) &&
+      tournament.format === 'bracket'
       ? Boolean(options?.shuffle)
       : tournament.sport.id === 'futevolei'
         ? false

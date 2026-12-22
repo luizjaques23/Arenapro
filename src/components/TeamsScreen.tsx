@@ -247,7 +247,7 @@ export function TeamsScreen({
               {tournament.teams.length} de {tournament.targetTeamsCount} times cadastrados
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Mínimo de 2 times para iniciar (ímpar gera BYE automático)
+              Mínimo de 2 times para iniciar (ímpar gera chapéu automático)
             </p>
           </div>
         </div>
@@ -454,25 +454,30 @@ export function TeamsScreen({
       {/* Sticky Start Bar */}
       <div className="fixed bottom-0 inset-x-0 z-20 p-4 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-amber-200 dark:border-slate-800">
         <div className="max-w-3xl mx-auto flex items-center gap-3">
-            {(!isFutevolei ||
-              (tournament.format === 'bracket' &&
-                (tournament.teams.length === 12 || tournament.targetTeamsCount === 12))) && (
-              <button
-                type="button"
-                onClick={() => setShuffleOnStart((s) => !s)}
-                className={`h-14 px-4 rounded-2xl border-2 font-bold text-xs flex items-center gap-2 shrink-0 transition ${shuffleOnStart
-                  ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-500'
-                  }`}
-              >
-                <Shuffle className="w-4 h-4" />
-                <span className="hidden sm:inline">
-                  {tournament.teams.length === 12 || tournament.targetTeamsCount === 12
-                    ? 'Sortear D1–D12:'
-                    : 'Sortear:'}
-                </span>
-                {shuffleOnStart ? 'Sim' : 'Não'}
-              </button>
+          {(!isFutevolei ||
+            (tournament.format === 'bracket' &&
+              (tournament.teams.length === 12 ||
+                tournament.targetTeamsCount === 12 ||
+                tournament.teams.length === 16 ||
+                tournament.targetTeamsCount === 16))) && (
+          <button
+            type="button"
+            onClick={() => setShuffleOnStart((s) => !s)}
+            className={`h-14 px-4 rounded-2xl border-2 font-bold text-xs flex items-center gap-2 shrink-0 transition ${shuffleOnStart
+              ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+              : 'border-slate-200 dark:border-slate-700 text-slate-500'
+              }`}
+          >
+            <Shuffle className="w-4 h-4" />
+            <span className="hidden sm:inline">
+              {tournament.teams.length === 12 || tournament.targetTeamsCount === 12
+                ? 'Sortear D1–D12:'
+              : tournament.teams.length === 16 || tournament.targetTeamsCount === 16
+              ? 'Sortear D1–D16:'
+                      : 'Sortear:'}
+            </span>
+            {shuffleOnStart ? 'Sim' : 'Não'}
+          </button>
             )}
 
           <button
@@ -481,7 +486,10 @@ export function TeamsScreen({
             onClick={() =>
               onStartTournament(
                 isFutevolei &&
-                  !(tournament.format === 'bracket' && tournament.teams.length === 12)
+                  !(
+                  tournament.format === 'bracket' &&
+                  (tournament.teams.length === 12 || tournament.teams.length === 16)
+                )
                   ? false
                   : shuffleOnStart,
               )
