@@ -1,4 +1,5 @@
 import LZString from 'lz-string';
+import { upgradeLegacyOpen12TeamTournament } from '../engine/tournamentEngine';
 import type { Tournament } from '../types/tournament';
 import { getFirebaseDatabaseUrl, isFirebaseConfigured } from './firebaseConfig';
 import { getStoredTournamentPinHash } from './pinAuth';
@@ -445,14 +446,64 @@ function normalizeSyncedDirectoryTournament(
   };
 }
 
+export async function purgeExpiredTournamentFromRemote(
+  tournament: Tournament,
+): Promise<void> {
+  markTournamentDeleted(tournament.id);
+
+  if (isSupabaseConfigured()) {
+    const baseUrl = supabaseConfig.url.replace(/\/+$/, '');
+    const originalTs =
+      tournament.finishedAt ?? tournament.updatedAt ?? tournament.createdAt ?? Date.now();
+    try {
+      await fetch(`${baseUrl}/rest/v1/tournaments?on_conflict=id`, {
+        method: 'POST',
+        headers: {
+          apikey: supabaseConfig.anonKey,
+          Authorization: `Bearer ${supabaseConfig.anonKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        },
+        body: JSON.stringify({
+          id: tournament.id,
+          public_token: tournament.publicToken ?? null,
+          public_status: 'encerrado',
+          data: {
+            ...stripSensitiveFields(tournament),
+            deletedAt: Date.now(),
+          },
+          updated_at: new Date(originalTs).toISOString(),
+        }),
+      });
+    } catch {
+      // Ignora falhas temporárias de rede
+    }
+  }
+
+  if (isFirebaseConfigured()) {
+    const fbEndpoint = getFirebaseTournamentEndpoint(tournament.id);
+    if (fbEndpoint) {
+      try {
+        await fetch(fbEndpoint, { method: 'DELETE' });
+      } catch {
+        // Ignora
+      }
+    }
+  }
+}
+
 export async function fetchGlobalCreatedTournaments(): Promise<{
   tournaments: Tournament[];
   deletedIds: Set<string>;
 }> {
   const deletedIds = loadDeletedTournamentIds();
   const byId = new Map<string, Tournament>();
+  const expiredToPurge = new Map<string, Tournament>();
 
-  const consider = (raw: (Tournament & { deletedAt?: number }) | null | undefined) => {
+  const consider = (
+    raw: (Tournament & { deletedAt?: number }) | null | undefined,
+    fromSupabase = false,
+  ) => {
     if (!raw || !raw.id) return;
     if (raw.deletedAt) {
       deletedIds.add(raw.id);
@@ -462,10 +513,22 @@ export async function fetchGlobalCreatedTournaments(): Promise<{
     if (deletedIds.has(raw.id)) return;
     const item = normalizeSyncedDirectoryTournament(raw);
     if (!item) return;
-    if (isTournamentExpired(item)) return;
-    const prev = byId.get(item.id);
-    if (!prev || (item.updatedAt ?? 0) >= (prev.updatedAt ?? 0)) {
-      byId.set(item.id, item);
+    if (isTournamentExpired(item)) {
+      deletedIds.add(item.id);
+      byId.delete(item.id);
+      if (fromSupabase) {
+        expiredToPurge.set(item.id, item);
+      }
+      return;
+    }
+    const upgradedRes = upgradeLegacyOpen12TeamTournament(item);
+    const readyItem = upgradedRes.tournament;
+    if (upgradedRes.upgraded) {
+      void publishTournamentLive(readyItem);
+    }
+    const prev = byId.get(readyItem.id);
+    if (!prev || (readyItem.updatedAt ?? 0) >= (prev.updatedAt ?? 0)) {
+      byId.set(readyItem.id, readyItem);
     }
   };
 
@@ -473,7 +536,7 @@ export async function fetchGlobalCreatedTournaments(): Promise<{
     try {
       const baseUrl = supabaseConfig.url.replace(/\/+$/, '');
       const res = await fetch(
-        `${baseUrl}/rest/v1/tournaments?select=id,data,updated_at&order=updated_at.desc&limit=50`,
+        `${baseUrl}/rest/v1/tournaments?select=id,data,updated_at&data->>deletedAt=is.null&order=updated_at.desc&limit=50`,
         {
           headers: {
             apikey: supabaseConfig.anonKey,
@@ -488,11 +551,17 @@ export async function fetchGlobalCreatedTournaments(): Promise<{
           data?: Tournament & { deletedAt?: number };
         }>;
         for (const row of rows) {
-          consider(row?.data);
+          consider(row?.data, true);
         }
       }
     } catch {
       // Ignora erro de rede
+    }
+  }
+
+  if (expiredToPurge.size > 0) {
+    for (const expiredItem of expiredToPurge.values()) {
+      void purgeExpiredTournamentFromRemote(expiredItem);
     }
   }
 

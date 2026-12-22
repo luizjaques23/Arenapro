@@ -28,6 +28,7 @@ interface BracketDashboardProps {
   readOnly?: boolean;
   onOpenMatch: (matchId: string) => void;
   onSelectDirectWinner?: (matchId: string, winnerId: string) => void;
+  onSkipOptionalMatch?: (matchId: string) => void;
   onFinishManually: () => void;
   onOpenResults: () => void;
   onExportJson: () => void;
@@ -58,6 +59,7 @@ function MatchCard({
   isFutevolei,
   readOnly,
   onSelectMatch,
+  onSkipOptionalMatch,
 }: {
   match: Match;
   teams: Team[];
@@ -65,12 +67,35 @@ function MatchCard({
   isFutevolei: boolean;
   readOnly?: boolean;
   onSelectMatch: (match: Match) => void;
+  onSkipOptionalMatch?: (matchId: string) => void;
 }) {
   const teamA = getTeam(teams, match.teamAId);
   const teamB = getTeam(teams, match.teamBId);
   const isFinished = match.status === 'finished';
   const isReadyToPlay =
     !readOnly && Boolean(match.teamAId && match.teamBId) && !isFinished;
+  const displayMatchNum = `${match.matchNumber}${match.isConditionalReset ? '*' : ''}`;
+
+  if (match.isSkipped) {
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/60 p-3.5 space-y-1.5">
+        <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400">
+          <span className="truncate">
+            Jogo {displayMatchNum}
+            {match.stageLabel ? ` • ${match.stageLabel}` : ''}
+          </span>
+          <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+            {match.isConditionalReset ? 'Não necessária' : 'Dispensado'}
+          </span>
+        </div>
+        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+          {match.isConditionalReset
+            ? 'Campeão invicto definido na Grande Final (Jogo 22).'
+            : 'Disputa opcional dispensada pela organização.'}
+        </p>
+      </div>
+    );
+  }
 
   if (match.isBye) {
     const byeWinner = teamA ?? teamB;
@@ -129,48 +154,54 @@ function MatchCard({
     },
   ];
 
+  const canSkipOptional =
+    !readOnly && Boolean(match.isOptionalMatch) && !isFinished && Boolean(onSkipOptionalMatch);
+
   return (
-    <button
-      type="button"
-      onClick={() => isReadyToPlay && onSelectMatch(match)}
-      disabled={!isReadyToPlay}
-      className={`w-full text-left rounded-2xl border-2 ${borderAccent} bg-white/95 dark:bg-slate-900/95 p-3.5 shadow-sm transition ${isReadyToPlay
-        ? 'hover:border-slate-900 dark:hover:border-white active:scale-[0.98] cursor-pointer'
-        : 'opacity-90 cursor-default'
-        }`}
-    >
-      <div className="flex items-center justify-between gap-2 text-[11px] font-bold mb-2">
-        <span className="text-slate-500 dark:text-slate-400 truncate">
-          Jogo {match.matchNumber}
-          {match.stageLabel ? ` • ${match.stageLabel}` : ''}
-        </span>
-        {isFinished ? (
-          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 shrink-0">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Encerrado
+    <div className="space-y-1.5">
+      <button
+        type="button"
+        onClick={() => isReadyToPlay && onSelectMatch(match)}
+        disabled={!isReadyToPlay}
+        className={`w-full text-left rounded-2xl border-2 ${borderAccent} bg-white/95 dark:bg-slate-900/95 p-3.5 shadow-sm transition ${isReadyToPlay
+          ? 'hover:border-slate-900 dark:hover:border-white active:scale-[0.98] cursor-pointer'
+          : 'opacity-90 cursor-default'
+          }`}
+      >
+        <div className="flex items-center justify-between gap-2 text-[11px] font-bold mb-2">
+          <span className="text-slate-500 dark:text-slate-400 truncate">
+            Jogo {displayMatchNum}
+            {match.stageLabel ? ` • ${match.stageLabel}` : ''}
           </span>
-        ) : isReadyToPlay ? (
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full shrink-0 ${match.status === 'live'
-              ? 'bg-rose-500 text-white animate-pulse'
-              : 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950'
-              }`}
-          >
-            <Play className="w-3 h-3 fill-current" />
-            {isFutevolei
-              ? 'Definir Vencedor'
-              : match.status === 'live'
-                ? 'Ao vivo'
-                : 'Jogar'}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
-            <Clock className="w-3 h-3" />
-            {readOnly && Boolean(match.teamAId && match.teamBId)
-              ? 'Em breve'
-              : 'Aguardando'}
-          </span>
-        )}
-      </div>
+          {isFinished ? (
+            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Encerrado
+            </span>
+          ) : isReadyToPlay ? (
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full shrink-0 ${match.status === 'live'
+                ? 'bg-rose-500 text-white animate-pulse'
+                : 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950'
+                }`}
+            >
+              <Play className="w-3 h-3 fill-current" />
+              {isFutevolei
+                ? 'Definir Vencedor'
+                : match.status === 'live'
+                  ? 'Ao vivo'
+                  : 'Jogar'}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
+              <Clock className="w-3 h-3" />
+              {match.isConditionalReset
+                ? 'Se necessária'
+                : readOnly && Boolean(match.teamAId && match.teamBId)
+                  ? 'Em breve'
+                  : 'Aguardando'}
+            </span>
+          )}
+        </div>
 
       <div className="space-y-1.5">
         {rows.map((row, idx) => {
@@ -245,7 +276,48 @@ function MatchCard({
           </span>
         </div>
       )}
-    </button>
+      </button>
+
+      {canSkipOptional && (
+        <button
+          type="button"
+          onClick={() => onSkipOptionalMatch?.(match.id)}
+          className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition"
+        >
+          Dispensar disputa de 3º/4º (opcional)
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ByeFourCard({ teams }: { teams: Team[] }) {
+  const byeTeams = teams.slice(0, 4);
+  if (byeTeams.length === 0) return null;
+  return (
+    <div className="rounded-2xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 space-y-2">
+      <div className="flex items-center justify-between text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400">
+        <span>BYE • Rodada inicial</span>
+        <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200">
+          Avançam às Quartas
+        </span>
+      </div>
+      <div className="space-y-1">
+        {byeTeams.map((tm, idx) => (
+          <div
+            key={tm.id}
+            className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-200"
+          >
+            <span className="truncate">
+              Dupla {idx + 1}: {tm.name}
+            </span>
+            <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
+              {[5, 8, 7, 6][idx] ? `→ Jogo ${[5, 8, 7, 6][idx]}` : 'Quartas'}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -259,8 +331,10 @@ function BracketSection({
   isFutevolei,
   readOnly,
   reverseColumnsOnDesktop,
+  show12TeamByeCard,
   emptyNote,
   onSelectMatch,
+  onSkipOptionalMatch,
 }: {
   title: string;
   subtitle?: string;
@@ -271,8 +345,10 @@ function BracketSection({
   isFutevolei: boolean;
   readOnly?: boolean;
   reverseColumnsOnDesktop?: boolean;
+  show12TeamByeCard?: boolean;
   emptyNote?: string;
   onSelectMatch: (match: Match) => void;
+  onSkipOptionalMatch?: (matchId: string) => void;
 }) {
   return (
     <section className="space-y-3">
@@ -322,8 +398,12 @@ function BracketSection({
                     isFutevolei={isFutevolei}
                     readOnly={readOnly}
                     onSelectMatch={onSelectMatch}
+                    onSkipOptionalMatch={onSkipOptionalMatch}
                   />
                 ))}
+                {show12TeamByeCard && round.side === 'winners' && round.roundIndex === 0 && (
+                  <ByeFourCard teams={teams} />
+                )}
               </div>
             </div>
           ))}
@@ -338,6 +418,7 @@ export function BracketDashboard({
   readOnly = false,
   onOpenMatch,
   onSelectDirectWinner,
+  onSkipOptionalMatch,
   onFinishManually,
   onOpenResults,
   onExportJson,
@@ -357,9 +438,18 @@ export function BracketDashboard({
 
   const bracket = tournament.bracket;
   const koc = tournament.kingOfCourt;
+  const is12DoubleElim = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 12);
   const finalsRounds = bracket?.finalsRounds ?? [];
   const allMatches = getAllMatches(tournament);
   const finishedMatchesCount = allMatches.filter((m) => m.status === 'finished').length;
+  const pendingOptionalMatches = allMatches.filter(
+    (m) => m.isOptionalMatch && m.status !== 'finished',
+  );
+  const onlyOptionalLeft =
+    tournament.status !== 'finished' &&
+    Boolean(tournament.championId) &&
+    pendingOptionalMatches.length > 0 &&
+    allMatches.every((m) => m.status === 'finished' || m.isOptionalMatch);
 
   const blocksMap = new Map<number, Match[]>();
   for (const m of allMatches) {
@@ -487,6 +577,35 @@ export function BracketDashboard({
         )}
       </div>
 
+      {/* Champion Defined while Optional 3rd/4th Match is still pending */}
+      {onlyOptionalLeft && (
+        <div className="rounded-3xl bg-gradient-to-r from-emerald-500 to-amber-500 p-4 sm:p-5 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center gap-3">
+            <Trophy className="w-8 h-8 shrink-0" />
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-wider">
+                Campeão Definido!
+              </p>
+              <p className="font-extrabold text-lg">
+                1º Campeão: {getTeam(tournament.teams, tournament.championId)?.name ?? '-'}
+              </p>
+              <p className="text-xs font-bold opacity-85">
+                Resta apenas a disputa opcional de 3º/4º lugar (Jogo 24).
+              </p>
+            </div>
+          </div>
+          {!readOnly && onSkipOptionalMatch && (
+            <button
+              type="button"
+              onClick={() => onSkipOptionalMatch(pendingOptionalMatches[0].id)}
+              className="w-full sm:w-auto h-11 px-5 rounded-2xl bg-slate-950 text-white font-extrabold text-xs sm:text-sm shrink-0"
+            >
+              Dispensar Jogo 24 e Encerrar
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Finished Banner */}
       {tournament.status === 'finished' && (
         <div className="rounded-3xl bg-gradient-to-r from-amber-500 to-emerald-500 p-4 sm:p-5 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
@@ -526,13 +645,32 @@ export function BracketDashboard({
                 ? [{ id: 'blocks', label: 'Ordem Cronológica (Blocos)' }]
                 : []),
               ...(bracket.winnersRounds.length > 0
-                ? [{ id: 'winners', label: '1. Chave dos Vencedores' }]
+                ? [
+                  {
+                    id: 'winners',
+                    label: is12DoubleElim
+                      ? 'Chave dos Vencedores'
+                      : '1. Chave dos Vencedores',
+                  },
+                ]
                 : []),
               ...(bracket.losersRounds.length > 0
-                ? [{ id: 'losers', label: '2. Repescagem' }]
+                ? [
+                  {
+                    id: 'losers',
+                    label: is12DoubleElim ? 'Chave dos Perdedores' : '2. Repescagem',
+                  },
+                ]
                 : []),
               ...(finalsRounds.length > 0
-                ? [{ id: 'finals', label: '3. Fase Final (Semis e Finais)' }]
+                ? [
+                  {
+                    id: 'finals',
+                    label: is12DoubleElim
+                      ? 'Decisões Finais'
+                      : '3. Fase Final (Semis e Finais)',
+                  },
+                ]
                 : []),
             ].map((tab) => (
               <button
@@ -577,8 +715,12 @@ export function BracketDashboard({
                         isFutevolei={isFutevolei}
                         readOnly={readOnly}
                         onSelectMatch={handleMatchAction}
+                        onSkipOptionalMatch={onSkipOptionalMatch}
                       />
                     ))}
+                    {is12DoubleElim && blockNum === 1 && (
+                      <ByeFourCard teams={tournament.teams} />
+                    )}
                   </div>
                 </section>
               ))}
@@ -588,19 +730,29 @@ export function BracketDashboard({
           {(filter === 'all' || filter === 'winners') &&
             bracket.winnersRounds.length > 0 && (
               <BracketSection
-                title="1. Chave dos Vencedores (Lado Esquerdo)"
-                subtitle="1ª derrota transfere para a Repescagem"
+                title={
+                  is12DoubleElim
+                    ? 'Chave dos Vencedores'
+                    : '1. Chave dos Vencedores (Lado Esquerdo)'
+                }
+                subtitle={
+                  is12DoubleElim
+                    ? 'Duplas 1 a 4 iniciam de BYE nas Quartas • 1ª derrota envia para a Chave dos Perdedores'
+                    : '1ª derrota transfere para a Repescagem'
+                }
                 badgeClass="bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
                 rounds={bracket.winnersRounds}
                 teams={tournament.teams}
                 scoringMode={tournament.sport.scoringMode}
                 isFutevolei={isFutevolei}
                 readOnly={readOnly}
+                show12TeamByeCard={is12DoubleElim}
                 onSelectMatch={handleMatchAction}
+                onSkipOptionalMatch={onSkipOptionalMatch}
               />
             )}
 
-          {(filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
+          {!is12DoubleElim && (filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
             <BracketSection
               title="3. Fase Final — Semifinais, 3º/4º e Final (Centro)"
               subtitle="Eliminatória simples: define do 1º ao 4º lugar"
@@ -611,25 +763,50 @@ export function BracketDashboard({
               isFutevolei={isFutevolei}
               readOnly={readOnly}
               onSelectMatch={handleMatchAction}
+              onSkipOptionalMatch={onSkipOptionalMatch}
             />
           )}
 
           {(filter === 'all' || filter === 'losers') &&
             bracket.losersRounds.length > 0 && (
               <BracketSection
-                title="2. Chave da Repescagem / Perdedores (Lado Direito)"
-                subtitle="Cruzamento anti-revanche • Derrota elimina"
+                title={
+                  is12DoubleElim
+                    ? 'Chave dos Perdedores'
+                    : '2. Chave da Repescagem / Perdedores (Lado Direito)'
+                }
+                subtitle={
+                  is12DoubleElim
+                    ? 'Recuperação • 2ª derrota elimina definitivamente a dupla'
+                    : 'Cruzamento anti-revanche • Derrota elimina'
+                }
                 badgeClass="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
                 rounds={bracket.losersRounds}
                 teams={tournament.teams}
                 scoringMode={tournament.sport.scoringMode}
                 isFutevolei={isFutevolei}
                 readOnly={readOnly}
-                reverseColumnsOnDesktop={bracket.isHybridGraph}
+                reverseColumnsOnDesktop={bracket.isHybridGraph && !is12DoubleElim}
                 emptyNote="Os perdedores aparecerão aqui conforme os jogos da Chave dos Vencedores forem concluídos."
                 onSelectMatch={handleMatchAction}
+                onSkipOptionalMatch={onSkipOptionalMatch}
               />
             )}
+
+          {is12DoubleElim && (filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
+            <BracketSection
+              title="Decisões Finais"
+              subtitle="Grande Final (Jogo 22), Final extra* se necessária (Jogo 23*) e Disputa opcional de 3º/4º (Jogo 24)"
+              badgeClass="bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800"
+              rounds={finalsRounds}
+              teams={tournament.teams}
+              scoringMode={tournament.sport.scoringMode}
+              isFutevolei={isFutevolei}
+              readOnly={readOnly}
+              onSelectMatch={handleMatchAction}
+              onSkipOptionalMatch={onSkipOptionalMatch}
+            />
+          )}
         </>
       )}
 

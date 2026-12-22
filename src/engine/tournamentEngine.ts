@@ -98,10 +98,15 @@ function createMatchObject(params: {
   nextLoserSlot?: 'A' | 'B';
   placementOnWin?: 1 | 3;
   placementOnLoss?: 2 | 3 | 4;
+  isConditionalReset?: boolean;
+  resetFromMatchNumber?: number;
+  isOptionalMatch?: boolean;
+  isSkipped?: boolean;
   isBye?: boolean;
   sport: SportConfig;
 }): Match {
   const isBye = Boolean(params.isBye);
+  const isSkipped = Boolean(params.isSkipped);
   return {
     id: createId('m'),
     matchNumber: params.matchNumber,
@@ -123,8 +128,12 @@ function createMatchObject(params: {
     nextLoserSlot: params.nextLoserSlot,
     placementOnWin: params.placementOnWin,
     placementOnLoss: params.placementOnLoss,
+    isConditionalReset: params.isConditionalReset,
+    resetFromMatchNumber: params.resetFromMatchNumber,
+    isOptionalMatch: params.isOptionalMatch,
+    isSkipped,
     isBye,
-    status: isBye ? 'finished' : 'pending',
+    status: isBye || isSkipped ? 'finished' : 'pending',
     scoreA: 0,
     scoreB: 0,
     sets: makeEmptySets(params.sport),
@@ -155,6 +164,9 @@ interface HybridNodeSpec {
   nextLoserSlot?: 'A' | 'B';
   placementOnWin?: 1 | 3;
   placementOnLoss?: 2 | 3 | 4;
+  isConditionalReset?: boolean;
+  resetFromMatchNumber?: number;
+  isOptionalMatch?: boolean;
 }
 
 /**
@@ -1281,359 +1293,410 @@ const HYBRID_6_SPECS: HybridNodeSpec[] = [
 ];
 
 /**
- * 12-Team Hybrid Double-Elimination (22 Matches, 0 BYEs)
- * All 12 teams play R1; inverted Repescagem R1; anti-revanche crossover into Semifinals -> 3rd/4th + Final.
+ * 12-Team True Double-Elimination with 4 BYEs (24 Matches: Jogos 1..22 + Jogo 23* Final extra + Jogo 24 3º/4º opcional)
+ * - BYE na Rodada inicial: Duplas 1, 2, 3 e 4 avançam diretamente às Quartas (Jogos 5, 8, 7 e 6).
+ * - Rodada inicial (Jogos 1..4): 8×9, 5×12, 6×11, 7×10.
+ * - Chave dos Vencedores segue até Final dos vencedores (Jogo 11).
+ * - Chave dos Perdedores (Jogos 12..21) recupera quem sofre a 1ª derrota; 2ª derrota elimina.
+ * - Grande Final (Jogo 22): Vencedor Jogo 11 × Vencedor Jogo 21; se V21 vencer, ativa Jogo 23* (Final extra).
+ * - Disputa de 3º/4º lugar (Jogo 24, opcional): Perdedor Jogo 20 × Perdedor Jogo 21.
  */
 const HYBRID_12_SPECS: HybridNodeSpec[] = [
-  // R1 Vencedores (1..6)
+  // CHAVE DOS VENCEDORES — Rodada inicial (Jogos 1 a 4) — Duplas 1, 2, 3 e 4 têm BYE
   {
     matchNumber: 1,
     side: 'winners',
     roundIndex: 0,
-    roundName: 'Rodada 1',
-    stageLabel: 'Rodada 1',
+    roundName: 'Rodada inicial',
+    stageLabel: 'Rodada inicial',
     blockNumber: 1,
-    entryAIndex: 0,
-    entryBIndex: 1,
-    slotALabel: 'Entrada 1',
-    slotBLabel: 'Entrada 2',
-    destWinnerLabel: 'V1 → Jogo 10',
-    destLoserLabel: 'P1 → Jogo 9',
-    nextWinnerMatchNumber: 10,
-    nextWinnerSlot: 'A',
-    nextLoserMatchNumber: 9,
-    nextLoserSlot: 'B',
+    entryAIndex: 7,
+    entryBIndex: 8,
+    slotALabel: 'Dupla 8',
+    slotBLabel: 'Dupla 9',
+    destWinnerLabel: 'Vencedor → Jogo 5',
+    destLoserLabel: 'Perdedor → Jogo 12',
+    nextWinnerMatchNumber: 5,
+    nextWinnerSlot: 'B',
+    nextLoserMatchNumber: 12,
+    nextLoserSlot: 'A',
   },
   {
     matchNumber: 2,
     side: 'winners',
     roundIndex: 0,
-    roundName: 'Rodada 1',
-    stageLabel: 'Rodada 1',
+    roundName: 'Rodada inicial',
+    stageLabel: 'Rodada inicial',
     blockNumber: 1,
-    entryAIndex: 2,
-    entryBIndex: 3,
-    slotALabel: 'Entrada 3',
-    slotBLabel: 'Entrada 4',
-    destWinnerLabel: 'V2 → Jogo 10',
-    destLoserLabel: 'P2 → Jogo 9',
-    nextWinnerMatchNumber: 10,
+    entryAIndex: 4,
+    entryBIndex: 11,
+    slotALabel: 'Dupla 5',
+    slotBLabel: 'Dupla 12',
+    destWinnerLabel: 'Vencedor → Jogo 6',
+    destLoserLabel: 'Perdedor → Jogo 12',
+    nextWinnerMatchNumber: 6,
     nextWinnerSlot: 'B',
-    nextLoserMatchNumber: 9,
-    nextLoserSlot: 'A',
+    nextLoserMatchNumber: 12,
+    nextLoserSlot: 'B',
   },
   {
     matchNumber: 3,
     side: 'winners',
     roundIndex: 0,
-    roundName: 'Rodada 1',
-    stageLabel: 'Rodada 1',
+    roundName: 'Rodada inicial',
+    stageLabel: 'Rodada inicial',
     blockNumber: 1,
-    entryAIndex: 4,
-    entryBIndex: 5,
-    slotALabel: 'Entrada 5',
-    slotBLabel: 'Entrada 6',
-    destWinnerLabel: 'V3 → Jogo 11',
-    destLoserLabel: 'P3 → Jogo 8',
-    nextWinnerMatchNumber: 11,
-    nextWinnerSlot: 'A',
-    nextLoserMatchNumber: 8,
-    nextLoserSlot: 'B',
+    entryAIndex: 5,
+    entryBIndex: 10,
+    slotALabel: 'Dupla 6',
+    slotBLabel: 'Dupla 11',
+    destWinnerLabel: 'Vencedor → Jogo 7',
+    destLoserLabel: 'Perdedor → Jogo 13',
+    nextWinnerMatchNumber: 7,
+    nextWinnerSlot: 'B',
+    nextLoserMatchNumber: 13,
+    nextLoserSlot: 'A',
   },
   {
     matchNumber: 4,
     side: 'winners',
     roundIndex: 0,
-    roundName: 'Rodada 1',
-    stageLabel: 'Rodada 1',
+    roundName: 'Rodada inicial',
+    stageLabel: 'Rodada inicial',
     blockNumber: 1,
     entryAIndex: 6,
-    entryBIndex: 7,
-    slotALabel: 'Entrada 7',
-    slotBLabel: 'Entrada 8',
-    destWinnerLabel: 'V4 → Jogo 11',
-    destLoserLabel: 'P4 → Jogo 8',
-    nextWinnerMatchNumber: 11,
+    entryBIndex: 9,
+    slotALabel: 'Dupla 7',
+    slotBLabel: 'Dupla 10',
+    destWinnerLabel: 'Vencedor → Jogo 8',
+    destLoserLabel: 'Perdedor → Jogo 13',
+    nextWinnerMatchNumber: 8,
     nextWinnerSlot: 'B',
-    nextLoserMatchNumber: 8,
-    nextLoserSlot: 'A',
+    nextLoserMatchNumber: 13,
+    nextLoserSlot: 'B',
   },
+
+  // CHAVE DOS VENCEDORES — Quartas (Jogos 5 a 8) — Entrada das Duplas 1, 4, 3 e 2 (BYE)
   {
     matchNumber: 5,
     side: 'winners',
-    roundIndex: 0,
-    roundName: 'Rodada 1',
-    stageLabel: 'Rodada 1',
-    blockNumber: 1,
-    entryAIndex: 8,
-    entryBIndex: 9,
-    slotALabel: 'Entrada 9',
-    slotBLabel: 'Entrada 10',
-    destWinnerLabel: 'V5 → Jogo 12',
-    destLoserLabel: 'P5 → Jogo 7',
-    nextWinnerMatchNumber: 12,
+    roundIndex: 1,
+    roundName: 'Quartas',
+    stageLabel: 'Quartas',
+    blockNumber: 2,
+    entryAIndex: 0,
+    slotALabel: 'Dupla 1 (BYE)',
+    slotBLabel: 'Vencedor do Jogo 1',
+    destWinnerLabel: 'Vencedor → Jogo 9',
+    destLoserLabel: 'Perdedor → Jogo 14',
+    nextWinnerMatchNumber: 9,
     nextWinnerSlot: 'A',
-    nextLoserMatchNumber: 7,
+    nextLoserMatchNumber: 14,
     nextLoserSlot: 'B',
   },
   {
     matchNumber: 6,
     side: 'winners',
-    roundIndex: 0,
-    roundName: 'Rodada 1',
-    stageLabel: 'Rodada 1',
-    blockNumber: 1,
-    entryAIndex: 10,
-    entryBIndex: 11,
-    slotALabel: 'Entrada 11',
-    slotBLabel: 'Entrada 12',
-    destWinnerLabel: 'V6 → Jogo 12',
-    destLoserLabel: 'P6 → Jogo 7',
-    nextWinnerMatchNumber: 12,
+    roundIndex: 1,
+    roundName: 'Quartas',
+    stageLabel: 'Quartas',
+    blockNumber: 2,
+    entryAIndex: 3,
+    slotALabel: 'Dupla 4 (BYE)',
+    slotBLabel: 'Vencedor do Jogo 2',
+    destWinnerLabel: 'Vencedor → Jogo 9',
+    destLoserLabel: 'Perdedor → Jogo 16',
+    nextWinnerMatchNumber: 9,
     nextWinnerSlot: 'B',
-    nextLoserMatchNumber: 7,
-    nextLoserSlot: 'A',
+    nextLoserMatchNumber: 16,
+    nextLoserSlot: 'B',
   },
-  // Repescagem R1 invertida (7..9)
   {
     matchNumber: 7,
-    side: 'losers',
-    roundIndex: 0,
-    roundName: 'Repescagem R1',
-    stageLabel: 'Repescagem R1',
-    blockNumber: 2,
-    slotALabel: 'P6',
-    slotBLabel: 'P5',
-    destWinnerLabel: 'V7 → Jogo 13',
-    destLoserLabel: 'Eliminado',
-    nextWinnerMatchNumber: 13,
-    nextWinnerSlot: 'A',
-  },
-  {
-    matchNumber: 8,
-    side: 'losers',
-    roundIndex: 0,
-    roundName: 'Repescagem R1',
-    stageLabel: 'Repescagem R1',
-    blockNumber: 2,
-    slotALabel: 'P4',
-    slotBLabel: 'P3',
-    destWinnerLabel: 'V8 → Jogo 14',
-    destLoserLabel: 'Eliminado',
-    nextWinnerMatchNumber: 14,
-    nextWinnerSlot: 'A',
-  },
-  {
-    matchNumber: 9,
-    side: 'losers',
-    roundIndex: 0,
-    roundName: 'Repescagem R1',
-    stageLabel: 'Repescagem R1',
-    blockNumber: 2,
-    slotALabel: 'P2',
-    slotBLabel: 'P1',
-    destWinnerLabel: 'V9 → Jogo 15',
-    destLoserLabel: 'Eliminado',
-    nextWinnerMatchNumber: 15,
-    nextWinnerSlot: 'A',
-  },
-  // R2 Vencedores (10..12)
-  {
-    matchNumber: 10,
     side: 'winners',
     roundIndex: 1,
-    roundName: 'Rodada 2',
-    stageLabel: 'Rodada 2',
+    roundName: 'Quartas',
+    stageLabel: 'Quartas',
     blockNumber: 2,
-    slotALabel: 'V1',
-    slotBLabel: 'V2',
-    destWinnerLabel: 'V10 → Jogo 16',
-    destLoserLabel: 'P10 → Jogo 13',
-    nextWinnerMatchNumber: 16,
-    nextWinnerSlot: 'A',
-    nextLoserMatchNumber: 13,
-    nextLoserSlot: 'B',
-  },
-  {
-    matchNumber: 11,
-    side: 'winners',
-    roundIndex: 1,
-    roundName: 'Rodada 2',
-    stageLabel: 'Rodada 2',
-    blockNumber: 2,
-    slotALabel: 'V3',
-    slotBLabel: 'V4',
-    destWinnerLabel: 'V11 → Jogo 16',
-    destLoserLabel: 'P11 → Jogo 14',
-    nextWinnerMatchNumber: 16,
-    nextWinnerSlot: 'B',
-    nextLoserMatchNumber: 14,
-    nextLoserSlot: 'B',
-  },
-  {
-    matchNumber: 12,
-    side: 'winners',
-    roundIndex: 1,
-    roundName: 'Rodada 2',
-    stageLabel: 'Rodada 2',
-    blockNumber: 2,
-    slotALabel: 'V5',
-    slotBLabel: 'V6',
-    destWinnerLabel: 'V12 → Semifinal B (20)',
-    destLoserLabel: 'P12 → Jogo 15',
-    nextWinnerMatchNumber: 20,
+    entryAIndex: 2,
+    slotALabel: 'Dupla 3 (BYE)',
+    slotBLabel: 'Vencedor do Jogo 3',
+    destWinnerLabel: 'Vencedor → Jogo 10',
+    destLoserLabel: 'Perdedor → Jogo 15',
+    nextWinnerMatchNumber: 10,
     nextWinnerSlot: 'A',
     nextLoserMatchNumber: 15,
     nextLoserSlot: 'B',
   },
-  // Repescagem R2 (13..15)
+  {
+    matchNumber: 8,
+    side: 'winners',
+    roundIndex: 1,
+    roundName: 'Quartas',
+    stageLabel: 'Quartas',
+    blockNumber: 2,
+    entryAIndex: 1,
+    slotALabel: 'Dupla 2 (BYE)',
+    slotBLabel: 'Vencedor do Jogo 4',
+    destWinnerLabel: 'Vencedor → Jogo 10',
+    destLoserLabel: 'Perdedor → Jogo 17',
+    nextWinnerMatchNumber: 10,
+    nextWinnerSlot: 'B',
+    nextLoserMatchNumber: 17,
+    nextLoserSlot: 'B',
+  },
+
+  // CHAVE DOS VENCEDORES — Semifinal (Jogos 9 e 10)
+  {
+    matchNumber: 9,
+    side: 'winners',
+    roundIndex: 2,
+    roundName: 'Semifinal',
+    stageLabel: 'Semifinal',
+    blockNumber: 3,
+    slotALabel: 'Vencedor do Jogo 5',
+    slotBLabel: 'Vencedor do Jogo 6',
+    destWinnerLabel: 'Vencedor → Jogo 11',
+    destLoserLabel: 'Perdedor → Jogo 18',
+    nextWinnerMatchNumber: 11,
+    nextWinnerSlot: 'A',
+    nextLoserMatchNumber: 18,
+    nextLoserSlot: 'B',
+  },
+  {
+    matchNumber: 10,
+    side: 'winners',
+    roundIndex: 2,
+    roundName: 'Semifinal',
+    stageLabel: 'Semifinal',
+    blockNumber: 3,
+    slotALabel: 'Vencedor do Jogo 7',
+    slotBLabel: 'Vencedor do Jogo 8',
+    destWinnerLabel: 'Vencedor → Jogo 11',
+    destLoserLabel: 'Perdedor → Jogo 19',
+    nextWinnerMatchNumber: 11,
+    nextWinnerSlot: 'B',
+    nextLoserMatchNumber: 19,
+    nextLoserSlot: 'B',
+  },
+
+  // CHAVE DOS VENCEDORES — Final dos vencedores (Jogo 11)
+  {
+    matchNumber: 11,
+    side: 'winners',
+    roundIndex: 3,
+    roundName: 'Final dos vencedores',
+    stageLabel: 'Final dos vencedores',
+    blockNumber: 4,
+    slotALabel: 'Vencedor do Jogo 9',
+    slotBLabel: 'Vencedor do Jogo 10',
+    destWinnerLabel: 'Vencedor → Grande Final (22)',
+    destLoserLabel: 'Perdedor → Jogo 21',
+    nextWinnerMatchNumber: 22,
+    nextWinnerSlot: 'A',
+    nextLoserMatchNumber: 21,
+    nextLoserSlot: 'B',
+  },
+
+  // CHAVE DOS PERDEDORES — Perdedores – rodada 1 (Jogos 12 e 13)
+  {
+    matchNumber: 12,
+    side: 'losers',
+    roundIndex: 0,
+    roundName: 'Perdedores – rodada 1',
+    stageLabel: 'Perdedores – rodada 1',
+    blockNumber: 2,
+    slotALabel: 'Perdedor do Jogo 1',
+    slotBLabel: 'Perdedor do Jogo 2',
+    destWinnerLabel: 'Vencedor → Jogo 14',
+    destLoserLabel: 'Eliminado (2ª derrota)',
+    nextWinnerMatchNumber: 14,
+    nextWinnerSlot: 'A',
+  },
   {
     matchNumber: 13,
     side: 'losers',
-    roundIndex: 1,
-    roundName: 'Repescagem R2',
-    stageLabel: 'Repescagem R2',
-    blockNumber: 3,
-    slotALabel: 'V7',
-    slotBLabel: 'P10',
-    destWinnerLabel: 'V13 → Jogo 17',
-    destLoserLabel: 'Eliminado',
-    nextWinnerMatchNumber: 17,
+    roundIndex: 0,
+    roundName: 'Perdedores – rodada 1',
+    stageLabel: 'Perdedores – rodada 1',
+    blockNumber: 2,
+    slotALabel: 'Perdedor do Jogo 3',
+    slotBLabel: 'Perdedor do Jogo 4',
+    destWinnerLabel: 'Vencedor → Jogo 15',
+    destLoserLabel: 'Eliminado (2ª derrota)',
+    nextWinnerMatchNumber: 15,
     nextWinnerSlot: 'A',
   },
+
+  // CHAVE DOS PERDEDORES — Perdedores – rodada 2 (Jogos 14 e 15)
   {
     matchNumber: 14,
     side: 'losers',
     roundIndex: 1,
-    roundName: 'Repescagem R2',
-    stageLabel: 'Repescagem R2',
+    roundName: 'Perdedores – rodada 2',
+    stageLabel: 'Perdedores – rodada 2',
     blockNumber: 3,
-    slotALabel: 'V8',
-    slotBLabel: 'P11',
-    destWinnerLabel: 'V14 → Jogo 17',
-    destLoserLabel: 'Eliminado',
-    nextWinnerMatchNumber: 17,
-    nextWinnerSlot: 'B',
+    slotALabel: 'Vencedor do Jogo 12',
+    slotBLabel: 'Perdedor do Jogo 5',
+    destWinnerLabel: 'Vencedor → Jogo 16',
+    destLoserLabel: 'Eliminado (2ª derrota)',
+    nextWinnerMatchNumber: 16,
+    nextWinnerSlot: 'A',
   },
   {
     matchNumber: 15,
     side: 'losers',
     roundIndex: 1,
-    roundName: 'Repescagem R2',
-    stageLabel: 'Repescagem R2',
+    roundName: 'Perdedores – rodada 2',
+    stageLabel: 'Perdedores – rodada 2',
     blockNumber: 3,
-    slotALabel: 'V9',
-    slotBLabel: 'P12',
-    destWinnerLabel: 'V15 → Semifinal A (19)',
-    destLoserLabel: 'Eliminado',
-    nextWinnerMatchNumber: 19,
-    nextWinnerSlot: 'B',
+    slotALabel: 'Vencedor do Jogo 13',
+    slotBLabel: 'Perdedor do Jogo 7',
+    destWinnerLabel: 'Vencedor → Jogo 17',
+    destLoserLabel: 'Eliminado (2ª derrota)',
+    nextWinnerMatchNumber: 17,
+    nextWinnerSlot: 'A',
   },
-  // Classificatório Vencedores (16) & Repescagem R3 (17)
+
+  // CHAVE DOS PERDEDORES — Perdedores – rodada 3 (Jogos 16 e 17)
   {
     matchNumber: 16,
-    side: 'winners',
+    side: 'losers',
     roundIndex: 2,
-    roundName: 'Classificatório Vencedores',
-    stageLabel: 'Classif. Vencedores',
-    blockNumber: 3,
-    slotALabel: 'V10',
-    slotBLabel: 'V11',
-    destWinnerLabel: 'V16 → Semifinal A (19)',
-    destLoserLabel: 'P16 → Jogo 18',
-    nextWinnerMatchNumber: 19,
+    roundName: 'Perdedores – rodada 3',
+    stageLabel: 'Perdedores – rodada 3',
+    blockNumber: 4,
+    slotALabel: 'Vencedor do Jogo 14',
+    slotBLabel: 'Perdedor do Jogo 6',
+    destWinnerLabel: 'Vencedor → Jogo 18',
+    destLoserLabel: 'Eliminado (2ª derrota)',
+    nextWinnerMatchNumber: 18,
     nextWinnerSlot: 'A',
-    nextLoserMatchNumber: 18,
-    nextLoserSlot: 'A',
   },
   {
     matchNumber: 17,
     side: 'losers',
     roundIndex: 2,
-    roundName: 'Repescagem R3',
-    stageLabel: 'Repescagem R3',
+    roundName: 'Perdedores – rodada 3',
+    stageLabel: 'Perdedores – rodada 3',
     blockNumber: 4,
-    slotALabel: 'V13',
-    slotBLabel: 'V14',
-    destWinnerLabel: 'V17 → Jogo 18',
-    destLoserLabel: 'Eliminado',
-    nextWinnerMatchNumber: 18,
-    nextWinnerSlot: 'B',
+    slotALabel: 'Vencedor do Jogo 15',
+    slotBLabel: 'Perdedor do Jogo 8',
+    destWinnerLabel: 'Vencedor → Jogo 19',
+    destLoserLabel: 'Eliminado (2ª derrota)',
+    nextWinnerMatchNumber: 19,
+    nextWinnerSlot: 'A',
   },
+
+  // CHAVE DOS PERDEDORES — Perdedores – rodada 4 (Jogos 18 e 19)
   {
     matchNumber: 18,
     side: 'losers',
     roundIndex: 3,
-    roundName: 'Classificatório Repescagem',
-    stageLabel: 'Classif. Repescagem',
+    roundName: 'Perdedores – rodada 4',
+    stageLabel: 'Perdedores – rodada 4',
     blockNumber: 5,
-    slotALabel: 'P16',
-    slotBLabel: 'V17',
-    destWinnerLabel: 'V18 → Semifinal B (20)',
-    destLoserLabel: 'Eliminado',
+    slotALabel: 'Vencedor do Jogo 16',
+    slotBLabel: 'Perdedor do Jogo 9',
+    destWinnerLabel: 'Vencedor → Jogo 20',
+    destLoserLabel: 'Eliminado (2ª derrota)',
+    nextWinnerMatchNumber: 20,
+    nextWinnerSlot: 'A',
+  },
+  {
+    matchNumber: 19,
+    side: 'losers',
+    roundIndex: 3,
+    roundName: 'Perdedores – rodada 4',
+    stageLabel: 'Perdedores – rodada 4',
+    blockNumber: 5,
+    slotALabel: 'Vencedor do Jogo 17',
+    slotBLabel: 'Perdedor do Jogo 10',
+    destWinnerLabel: 'Vencedor → Jogo 20',
+    destLoserLabel: 'Eliminado (2ª derrota)',
     nextWinnerMatchNumber: 20,
     nextWinnerSlot: 'B',
   },
-  // Fase Final (19..22)
-  {
-    matchNumber: 19,
-    side: 'finals',
-    roundIndex: 0,
-    roundName: 'Semifinais',
-    stageLabel: 'Semifinal A',
-    blockNumber: 6,
-    slotALabel: 'V16',
-    slotBLabel: 'V15',
-    destWinnerLabel: 'V19 → Final (22)',
-    destLoserLabel: 'P19 → 3º/4º (21)',
-    nextWinnerMatchNumber: 22,
-    nextWinnerSlot: 'A',
-    nextLoserMatchNumber: 21,
-    nextLoserSlot: 'A',
-  },
+
+  // CHAVE DOS PERDEDORES — Semifinal dos perdedores (Jogo 20)
   {
     matchNumber: 20,
-    side: 'finals',
-    roundIndex: 0,
-    roundName: 'Semifinais',
-    stageLabel: 'Semifinal B',
+    side: 'losers',
+    roundIndex: 4,
+    roundName: 'Semifinal dos perdedores',
+    stageLabel: 'Semifinal dos perdedores',
     blockNumber: 6,
-    slotALabel: 'V12',
-    slotBLabel: 'V18',
-    destWinnerLabel: 'V20 → Final (22)',
-    destLoserLabel: 'P20 → 3º/4º (21)',
-    nextWinnerMatchNumber: 22,
-    nextWinnerSlot: 'B',
-    nextLoserMatchNumber: 21,
-    nextLoserSlot: 'B',
+    slotALabel: 'Vencedor do Jogo 18',
+    slotBLabel: 'Vencedor do Jogo 19',
+    destWinnerLabel: 'Vencedor → Jogo 21',
+    destLoserLabel: 'Perdedor → 3º/4º (Jogo 24)',
+    nextWinnerMatchNumber: 21,
+    nextWinnerSlot: 'A',
+    nextLoserMatchNumber: 24,
+    nextLoserSlot: 'A',
   },
+
+  // CHAVE DOS PERDEDORES — Final dos perdedores (Jogo 21)
   {
     matchNumber: 21,
-    side: 'finals',
-    roundIndex: 1,
-    roundName: 'Finais (1º ao 4º)',
-    stageLabel: 'Disputa de 3º/4º',
+    side: 'losers',
+    roundIndex: 5,
+    roundName: 'Final dos perdedores',
+    stageLabel: 'Final dos perdedores',
     blockNumber: 7,
-    slotALabel: 'P19',
-    slotBLabel: 'P20',
-    destWinnerLabel: '3º Lugar',
-    destLoserLabel: '4º Lugar',
-    placementOnWin: 3,
-    placementOnLoss: 4,
+    slotALabel: 'Vencedor do Jogo 20',
+    slotBLabel: 'Perdedor do Jogo 11',
+    destWinnerLabel: 'Vencedor → Grande Final (22)',
+    destLoserLabel: 'Perdedor → 3º/4º (Jogo 24)',
+    nextWinnerMatchNumber: 22,
+    nextWinnerSlot: 'B',
+    nextLoserMatchNumber: 24,
+    nextLoserSlot: 'B',
   },
+
+  // DECISÕES FINAIS — Grande Final (Jogo 22), Final extra* (Jogo 23) e Disputa de 3º/4º (Jogo 24)
   {
     matchNumber: 22,
     side: 'finals',
+    roundIndex: 0,
+    roundName: 'Grande Final',
+    stageLabel: 'Grande Final',
+    blockNumber: 8,
+    slotALabel: 'Vencedor do Jogo 11',
+    slotBLabel: 'Vencedor do Jogo 21',
+    destWinnerLabel: 'V11 vence = Campeão | V21 vence = Jogo 23*',
+    destLoserLabel: 'Se V21 vencer → Final extra (23*)',
+  },
+  {
+    matchNumber: 23,
+    side: 'finals',
     roundIndex: 1,
-    roundName: 'Finais (1º ao 4º)',
-    stageLabel: 'Final (1º/2º)',
-    blockNumber: 7,
-    slotALabel: 'V19',
-    slotBLabel: 'V20',
+    roundName: 'Final extra (se necessária)',
+    stageLabel: 'Final extra (se necessária)',
+    blockNumber: 9,
+    slotALabel: 'Vencedor Jogo 11 (se V21 vencer Jogo 22)',
+    slotBLabel: 'Vencedor Jogo 21 (se V21 vencer Jogo 22)',
     destWinnerLabel: 'Campeão (1º)',
     destLoserLabel: 'Vice (2º)',
+    isConditionalReset: true,
+    resetFromMatchNumber: 22,
     placementOnWin: 1,
     placementOnLoss: 2,
+  },
+  {
+    matchNumber: 24,
+    side: 'finals',
+    roundIndex: 2,
+    roundName: 'Disputa de 3º/4º lugar',
+    stageLabel: 'Disputa de 3º/4º (Opcional)',
+    blockNumber: 8,
+    slotALabel: 'Perdedor do Jogo 20',
+    slotBLabel: 'Perdedor do Jogo 21',
+    destWinnerLabel: '3º Lugar',
+    destLoserLabel: '4º Lugar',
+    isOptionalMatch: true,
+    placementOnWin: 3,
+    placementOnLoss: 4,
   },
 ];
 
@@ -1896,6 +1959,9 @@ function buildHybridBracketState(
       nextLoserSlot: spec.nextLoserSlot,
       placementOnWin: spec.placementOnWin,
       placementOnLoss: spec.placementOnLoss,
+      isConditionalReset: spec.isConditionalReset,
+      resetFromMatchNumber: spec.resetFromMatchNumber,
+      isOptionalMatch: spec.isOptionalMatch,
       sport,
     });
   });
@@ -2029,6 +2095,16 @@ function propagateHybridBracket(tournament: Tournament): Tournament {
     for (const m of allMatches) {
       if (m.status !== 'finished') continue;
 
+      if (m.isOptionalMatch && m.isSkipped) {
+        if (m.placementOnWin === 3 && m.teamBId) thirdPlaceId = m.teamBId;
+        if (m.placementOnLoss === 4 && m.teamAId) fourthPlaceId = m.teamAId;
+        continue;
+      }
+
+      if (m.isConditionalReset && m.isSkipped) {
+        continue;
+      }
+
       const winOutcome: { kind: 'team'; teamId: string } | { kind: 'bye' } = m.winnerId
         ? { kind: 'team', teamId: m.winnerId }
         : { kind: 'bye' };
@@ -2051,9 +2127,13 @@ function propagateHybridBracket(tournament: Tournament): Tournament {
       } else if (
         !m.nextLoserMatchNumber &&
         !m.placementOnLoss &&
+        !m.isConditionalReset &&
         !m.isBye &&
         m.loserId &&
-        !hasEliminated(m.loserId)
+        !hasEliminated(m.loserId) &&
+        !allMatches.some(
+          (rm) => rm.isConditionalReset && rm.resetFromMatchNumber === m.matchNumber,
+        )
       ) {
         eliminated.push({
           teamId: m.loserId,
@@ -2070,6 +2150,48 @@ function propagateHybridBracket(tournament: Tournament): Tournament {
       if (m.placementOnWin === 3 && m.winnerId) thirdPlaceId = m.winnerId;
       if (m.placementOnLoss === 3 && m.loserId) thirdPlaceId = m.loserId;
       if (m.placementOnLoss === 4 && m.loserId) fourthPlaceId = m.loserId;
+    }
+
+    // Resolve conditional Grand Final reset (Final extra se necessária — e.g. Jogo 22 -> Jogo 23*)
+    for (const mReset of allMatches) {
+      if (!mReset.isConditionalReset || !mReset.resetFromMatchNumber) continue;
+      const gf = byNumber.get(mReset.resetFromMatchNumber);
+      if (!gf || gf.status !== 'finished') continue;
+
+      if (gf.winnerId && gf.winnerId === gf.teamAId) {
+        // O campeão invicto da Chave dos Vencedores venceu a Grande Final: não há Final extra
+        championId = gf.winnerId;
+        if (gf.loserId) runnerUpId = gf.loserId;
+        if (mReset.status !== 'finished' || !mReset.isSkipped) {
+          mReset.isSkipped = true;
+          mReset.status = 'finished';
+          mReset.teamAId = null;
+          mReset.teamBId = null;
+          mReset.finishedAt = gf.finishedAt ?? Date.now();
+          changed = true;
+        }
+      } else if (gf.winnerId && gf.winnerId === gf.teamBId && gf.teamAId && gf.teamBId) {
+        // O vencedor da Chave dos Perdedores venceu a Grande Final: ambos têm 1 derrota -> ativa Jogo 23*
+        if (mReset.status === 'pending') {
+          const updatedA = assignSlot(mReset, 'A', { kind: 'team', teamId: gf.teamAId });
+          const updatedB = assignSlot(mReset, 'B', { kind: 'team', teamId: gf.teamBId });
+          if (updatedA || updatedB || mReset.isSkipped) {
+            mReset.isSkipped = false;
+            changed = true;
+          }
+        }
+      }
+    }
+
+    // Default provisional 3rd/4th from double-elimination progression while optional 3rd-place match is unplayed
+    for (const mOpt of allMatches) {
+      if (!mOpt.isOptionalMatch || mOpt.status === 'finished') continue;
+      if (mOpt.placementOnWin === 3 && mOpt.teamBId && !thirdPlaceId) {
+        thirdPlaceId = mOpt.teamBId;
+      }
+      if (mOpt.placementOnLoss === 4 && mOpt.teamAId && !fourthPlaceId) {
+        fourthPlaceId = mOpt.teamAId;
+      }
     }
   }
 
@@ -2606,18 +2728,92 @@ export function finishMatch(
   return advanceDynamicBracket(updated);
 }
 
+export function skipOptionalMatch(
+  tournament: Tournament,
+  matchId: string,
+): Tournament {
+  const existing = findMatch(tournament, matchId);
+  if (!existing || !existing.isOptionalMatch || existing.status === 'finished') {
+    return tournament;
+  }
+
+  const now = Date.now();
+  const updated = mapMatchInTournament(tournament, matchId, (m) => ({
+    ...m,
+    isSkipped: true,
+    status: 'finished',
+    finishedAt: now,
+  }));
+
+  if (updated.bracket?.isHybridGraph) {
+    return propagateHybridBracket(updated);
+  }
+  return updated;
+}
+
+export function upgradeLegacyOpen12TeamTournament(
+  tournament: Tournament,
+): { tournament: Tournament; upgraded: boolean } {
+  if (
+    tournament.status !== 'in_progress' ||
+    tournament.format !== 'bracket' ||
+    tournament.teams.length !== 12 ||
+    !tournament.bracket?.isHybridGraph ||
+    tournament.bracket.bracketSize !== 12
+  ) {
+    return { tournament, upgraded: false };
+  }
+
+  const matches = getAllMatches(tournament);
+  const firstMatch = matches.find((m) => m.matchNumber === 1);
+  const isNew12Format =
+    matches.length === 24 && firstMatch?.slotALabel === 'Dupla 8';
+
+  if (isNew12Format) {
+    return { tournament, upgraded: false };
+  }
+
+  const teamIds = tournament.teams.map((t) => t.id);
+  const rebuiltBracket = buildHybridBracketState(
+    teamIds,
+    12,
+    HYBRID_12_SPECS,
+    tournament.sport,
+  );
+  const migrated = propagateHybridBracket({
+    ...tournament,
+    updatedAt: Date.now(),
+    finishedAt: undefined,
+    championId: undefined,
+    runnerUpId: undefined,
+    thirdPlaceId: undefined,
+    fourthPlaceId: undefined,
+    bracket: rebuiltBracket,
+  });
+
+  return { tournament: migrated, upgraded: true };
+}
+
 export function finishTournamentManually(tournament: Tournament): Tournament {
-  const standings = computeStandings(tournament);
+  let working = tournament;
+  if (working.bracket?.isHybridGraph) {
+    for (const m of getAllMatches(working)) {
+      if (m.isOptionalMatch && m.status !== 'finished') {
+        working = skipOptionalMatch(working, m.id);
+      }
+    }
+  }
+  const standings = computeStandings(working);
   const championId =
-    tournament.championId ?? tournament.bracket?.winnersChampionId ?? standings[0]?.team.id;
+    working.championId ?? working.bracket?.winnersChampionId ?? standings[0]?.team.id;
   const withoutChamp = standings.filter((s) => s.team.id !== championId);
   const runnerUpId =
-    tournament.runnerUpId ??
-    tournament.bracket?.losersChampionId ??
+    working.runnerUpId ??
+    working.bracket?.losersChampionId ??
     withoutChamp[0]?.team.id;
 
   const now = Date.now();
-  let kingOfCourt = tournament.kingOfCourt;
+  let kingOfCourt = working.kingOfCourt;
   if (kingOfCourt) {
     const playedMatches = kingOfCourt.matches.filter(
       (m) => m.status === 'finished' || m.scoreA > 0 || m.scoreB > 0,
@@ -2630,7 +2826,7 @@ export function finishTournamentManually(tournament: Tournament): Tournament {
   }
 
   return {
-    ...tournament,
+    ...working,
     status: 'finished',
     publicStatus: 'encerrado',
     updatedAt: now,
@@ -2702,7 +2898,7 @@ export function resetTournament(
 
 export function computeStandings(tournament: Tournament): TeamStanding[] {
   const matches = getAllMatches(tournament).filter(
-    (m) => m.status === 'finished' && !m.isBye,
+    (m) => m.status === 'finished' && !m.isBye && !m.isSkipped,
   );
 
   const statsMap = new Map<

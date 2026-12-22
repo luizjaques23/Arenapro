@@ -80,6 +80,10 @@ export interface Match {
   nextLoserSlot?: 'A' | 'B';
   placementOnWin?: 1 | 3;
   placementOnLoss?: 2 | 3 | 4;
+  isConditionalReset?: boolean;
+  resetFromMatchNumber?: number;
+  isOptionalMatch?: boolean;
+  isSkipped?: boolean;
   isBye: boolean;
   status: MatchStatus;
   scoreA: number;

@@ -12,7 +12,7 @@ import {
 import { useRef, useState } from 'react';
 import { getSportDisplayName } from '../engine/sports';
 import { generateTournamentPdf } from '../services/pdfReport';
-import { exportTournamentJson } from '../services/storage';
+import { exportTournamentJson, isTournamentExpired } from '../services/storage';
 import type { Tournament } from '../types/tournament';
 
 interface HistoryScreenProps {
@@ -39,7 +39,9 @@ export function HistoryScreen({
     e.target.value = '';
   };
 
-  const sorted = [...tournaments].sort((a, b) => b.updatedAt - a.updatedAt);
+  const sorted = tournaments
+    .filter((t) => !isTournamentExpired(t))
+    .sort((a, b) => (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0));
 
   const handlePdf = (t: Tournament) => {
     const filename = generateTournamentPdf(t);
@@ -109,7 +111,11 @@ export function HistoryScreen({
                             : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                         }`}
                       >
-                        {t.status === 'finished' ? 'Finalizado' : 'Em andamento'}
+                        {t.status === 'finished'
+                          ? 'Finalizado'
+                          : t.status === 'setup'
+                            ? 'Cadastro'
+                            : 'Em andamento'}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                         <Lock className="w-2.5 h-2.5" /> Protegido por senha

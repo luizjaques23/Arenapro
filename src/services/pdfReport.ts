@@ -28,6 +28,11 @@ function formatMatchScore(
   isFutevolei: boolean,
   teams: Team[],
 ): string {
+  if (match.isSkipped) {
+    return match.isConditionalReset
+      ? 'Não necessária (campeão no Jogo 22)'
+      : 'Dispensado (opcional)';
+  }
   if (match.isBye) return 'BYE (Avanço automático)';
   if (match.status !== 'finished') return 'Pendente';
   if (isFutevolei) {
@@ -221,9 +226,12 @@ export function generateTournamentPdf(tournament: Tournament): string {
       doc.setFontSize(8.8);
       doc.setTextColor(51, 65, 85);
       const stagePrefix = m.stageLabel ? ` (${m.stageLabel})` : '';
-      const label = m.isBye
-        ? `Jogo ${m.matchNumber}${stagePrefix}: ${nameA} — Avanço automático (BYE)`
-        : `Jogo ${m.matchNumber}${stagePrefix}: ${nameA}  vs  ${nameB}`;
+      const numLabel = `${m.matchNumber}${m.isConditionalReset ? '*' : ''}`;
+      const label = m.isSkipped
+        ? `Jogo ${numLabel}${stagePrefix}`
+        : m.isBye
+          ? `Jogo ${numLabel}${stagePrefix}: ${nameA} — Avanço automático (BYE)`
+          : `Jogo ${numLabel}${stagePrefix}: ${nameA}  vs  ${nameB}`;
       doc.text(label.slice(0, 66), margin + 4, y + 4);
 
       doc.setFont('helvetica', 'bold');

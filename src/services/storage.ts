@@ -1,4 +1,5 @@
 import { getSportDisplayName } from '../engine/sports';
+import { upgradeLegacyOpen12TeamTournament } from '../engine/tournamentEngine';
 import type { Tournament } from '../types/tournament';
 import { removeTournamentPinData } from './pinAuth';
 
@@ -45,16 +46,15 @@ export function isTournamentExpired(
   tournament: Tournament,
   now = Date.now(),
 ): boolean {
-  // Apenas torneios finalizados (Histórico) expiram automaticamente após 24 horas.
-  // Torneios em cadastro ou em andamento permanecem visíveis na listagem.
-  if (tournament.status !== 'finished') {
-    return false;
-  }
+  // Remove automaticamente qualquer torneio (finalizado, abandonado em jogo ou em cadastro)
+  // após 24 horas desde a conclusão ou última atualização/atividade.
   const referenceTime =
-    tournament.finishedAt ?? tournament.updatedAt ?? tournament.createdAt;
+    tournament.status === 'finished'
+      ? (tournament.finishedAt ?? tournament.updatedAt ?? tournament.createdAt)
+      : (tournament.updatedAt ?? tournament.createdAt);
 
-  if (typeof referenceTime !== 'number' || Number.isNaN(referenceTime)) {
-    return false;
+  if (typeof referenceTime !== 'number' || Number.isNaN(referenceTime) || referenceTime <= 0) {
+    return true;
   }
   return now - referenceTime >= HISTORY_EXPIRATION_MS;
 }
@@ -109,13 +109,21 @@ export function loadTournaments(): Tournament[] {
       .filter((t): t is Tournament => t !== null && !deletedIds.has(t.id));
 
     const { active, removedIds } = pruneExpiredTournaments(normalized);
-    if (removedIds.length > 0) {
+    let anyUpgraded = false;
+    const upgradedActive = active.map((item) => {
+      const res = upgradeLegacyOpen12TeamTournament(item);
+      if (res.upgraded) anyUpgraded = true;
+      return res.tournament;
+    });
+
+    if (removedIds.length > 0 || anyUpgraded) {
       for (const id of removedIds) {
         removeTournamentPinData(id);
+        markTournamentDeleted(id);
       }
-      saveTournaments(active);
+      saveTournaments(upgradedActive);
     }
-    return active;
+    return upgradedActive;
   } catch {
     return [];
   }

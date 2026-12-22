@@ -20,15 +20,18 @@ import {
   finishMatch,
   finishTournamentManually,
   resetTournament,
+  skipOptionalMatch,
   startTournament,
   updateLiveMatchState,
   updateTournamentTeamsInPlace,
+  upgradeLegacyOpen12TeamTournament,
 } from './engine/tournamentEngine';
 import {
   deleteTournamentFromSync,
   fetchGlobalCreatedTournaments,
   parsePublicRouteFromLocation,
   publishTournamentLive,
+  purgeExpiredTournamentFromRemote,
   type PublicRouteParams,
 } from './services/liveSync';
 import {
@@ -113,11 +116,30 @@ export function App() {
     const cleanupExpired = () => {
       setTournaments((prev) => {
         const { active, removedIds } = pruneExpiredTournaments(prev);
-        if (removedIds.length === 0) return prev;
-        for (const id of removedIds) {
-          removeTournamentPinData(id);
+        let anyUpgraded = false;
+        const upgradedActive = active.map((item) => {
+          const res = upgradeLegacyOpen12TeamTournament(item);
+          if (res.upgraded) {
+            anyUpgraded = true;
+            void publishTournamentLive(res.tournament);
+          }
+          return res.tournament;
+        });
+
+        if (removedIds.length === 0 && !anyUpgraded) return prev;
+
+        if (removedIds.length > 0) {
+          const removedSet = new Set(removedIds);
+          for (const item of prev) {
+            if (removedSet.has(item.id)) {
+              removeTournamentPinData(item.id);
+              markTournamentDeleted(item.id);
+              void purgeExpiredTournamentFromRemote(item);
+            }
+          }
         }
-        return active;
+        saveTournaments(upgradedActive);
+        return upgradedActive;
       });
     };
 
@@ -196,9 +218,28 @@ export function App() {
             }
           }
 
-          const { active } = pruneExpiredTournaments(Array.from(mergedMap.values()));
-          saveTournaments(active);
-          return active;
+          const { active, removedIds } = pruneExpiredTournaments(
+            Array.from(mergedMap.values()),
+          );
+          if (removedIds.length > 0) {
+            const removedSet = new Set(removedIds);
+            for (const item of mergedMap.values()) {
+              if (removedSet.has(item.id)) {
+                removeTournamentPinData(item.id);
+                markTournamentDeleted(item.id);
+                void purgeExpiredTournamentFromRemote(item);
+              }
+            }
+          }
+          const upgradedActive = active.map((item) => {
+            const res = upgradeLegacyOpen12TeamTournament(item);
+            if (res.upgraded) {
+              void publishTournamentLive(res.tournament);
+            }
+            return res.tournament;
+          });
+          saveTournaments(upgradedActive);
+          return upgradedActive;
         });
       } catch {
         // Ignore temporary offline errors
@@ -543,6 +584,14 @@ export function App() {
                     sets: [],
                   });
                   soundEngine.playWhistle();
+                  updateActiveTournament(() => nextState);
+                  if (nextState.status === 'finished') {
+                    setScreen('results');
+                  }
+                }}
+                onSkipOptionalMatch={(matchId) => {
+                  if (!isTournamentUnlockedInSession(activeTournament)) return;
+                  const nextState = skipOptionalMatch(activeTournament, matchId);
                   updateActiveTournament(() => nextState);
                   if (nextState.status === 'finished') {
                     setScreen('results');
