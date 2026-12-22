@@ -6,11 +6,9 @@ import {
   Plus,
   Sparkles,
   Trophy,
-  Volume2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createId } from '../engine/tournamentEngine';
-import { soundEngine } from '../services/sound';
 import type {
   Match,
   MatchStatEvent,
@@ -92,8 +90,6 @@ export function LiveMatchScreen({
 
     if (delta > 0) {
       triggerPop(side);
-      if (statType === 'goal') soundEngine.playGoal();
-      else soundEngine.playPoint();
     }
 
     onUpdateLive((prev) => {
@@ -153,7 +149,6 @@ export function LiveMatchScreen({
   const addExtraStat = (side: 'A' | 'B', type: StatType, playerId?: string) => {
     const teamId = side === 'A' ? match.teamAId : match.teamBId;
     if (!teamId) return;
-    soundEngine.playPoint();
     onUpdateLive((prev) => ({
       ...prev,
       events: [
@@ -182,7 +177,6 @@ export function LiveMatchScreen({
     const { winsA, winsB } = computeSetTotals(updatedSets);
 
     if (winsA >= tournament.sport.setsToWin || winsB >= tournament.sport.setsToWin) {
-      soundEngine.playWhistle();
       const matchWinner = winsA > winsB ? match.teamAId : match.teamBId;
       onFinishMatch({
         winnerId: matchWinner,
@@ -194,7 +188,6 @@ export function LiveMatchScreen({
       return;
     }
 
-    soundEngine.playWhistle();
     const nextSet: SetScore = {
       setNumber: updatedSets.length + 1,
       scoreA: 0,
@@ -226,7 +219,6 @@ export function LiveMatchScreen({
 
       const { winsA, winsB } = computeSetTotals(finalizedSets);
       if (winsA !== winsB) {
-        soundEngine.playWhistle();
         onFinishMatch({
           winnerId: winsA > winsB ? match.teamAId : match.teamBId,
           scoreA: winsA,
@@ -238,7 +230,6 @@ export function LiveMatchScreen({
       }
 
       if (currentSet.scoreA !== currentSet.scoreB) {
-        soundEngine.playWhistle();
         const winnerId =
           currentSet.scoreA > currentSet.scoreB ? match.teamAId : match.teamBId;
         onFinishMatch({
@@ -257,7 +248,6 @@ export function LiveMatchScreen({
 
     // Goals mode
     if (match.scoreA !== match.scoreB) {
-      soundEngine.playWhistle();
       onFinishMatch({
         winnerId: match.scoreA > match.scoreB ? match.teamAId : match.teamBId,
         scoreA: match.scoreA,
@@ -304,14 +294,6 @@ export function LiveMatchScreen({
             <Clock className="w-3.5 h-3.5" />
             {formatTimer(elapsedSec)}
           </span>
-          <button
-            type="button"
-            onClick={() => soundEngine.playWhistle()}
-            title="Tocar apito"
-            className="h-8 px-2.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1"
-          >
-            <Volume2 className="w-3.5 h-3.5" /> Apito
-          </button>
         </div>
       </div>
 
@@ -484,7 +466,6 @@ export function LiveMatchScreen({
                   key={tm.id}
                   type="button"
                   onClick={() => {
-                    soundEngine.playWhistle();
                     onFinishMatch({
                       winnerId: tm.id,
                       scoreA: match.scoreA,

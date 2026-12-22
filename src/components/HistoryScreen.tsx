@@ -1,43 +1,30 @@
 import {
   Calendar,
-  Download,
   FileText,
   FolderOpen,
   History,
   Lock,
   Trash2,
   Trophy,
-  Upload,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { getSportDisplayName } from '../engine/sports';
 import { generateTournamentPdf } from '../services/pdfReport';
-import { exportTournamentJson, isTournamentExpired } from '../services/storage';
+import { isTournamentExpired } from '../services/storage';
 import type { Tournament } from '../types/tournament';
 
 interface HistoryScreenProps {
   tournaments: Tournament[];
   onOpenTournament: (id: string) => void;
   onDeleteTournament: (id: string) => void;
-  onImportJson: (raw: string) => void;
 }
 
 export function HistoryScreen({
   tournaments,
   onOpenTournament,
   onDeleteTournament,
-  onImportJson,
 }: HistoryScreenProps) {
   const [pdfNotice, setPdfNotice] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const text = await file.text();
-    onImportJson(text);
-    e.target.value = '';
-  };
 
   const sorted = tournaments
     .filter((t) => !isTournamentExpired(t))
@@ -51,23 +38,6 @@ export function HistoryScreen({
 
   return (
     <main className="max-w-3xl mx-auto px-4 py-6 pb-20 space-y-4">
-      <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5"
-        >
-          <Upload className="w-3.5 h-3.5" />
-          Importar Backup
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,application/json"
-          onChange={handleFileChange}
-          className="hidden"
-        />
-      </div>
       {pdfNotice && (
         <div className="rounded-2xl bg-emerald-600 text-white px-4 py-3 text-sm font-bold shadow-lg">
           {pdfNotice}
@@ -105,11 +75,10 @@ export function HistoryScreen({
                         {t.name}
                       </h3>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                          t.status === 'finished'
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${t.status === 'finished'
                             ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                             : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                        }`}
+                          }`}
                       >
                         {t.status === 'finished'
                           ? 'Finalizado'
@@ -165,15 +134,6 @@ export function HistoryScreen({
                   >
                     <FileText className="w-4 h-4" />
                     Gerar PDF
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => exportTournamentJson(t)}
-                    title="Exportar JSON"
-                    className="h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5"
-                  >
-                    <Download className="w-4 h-4" />
-                    JSON
                   </button>
                   <button
                     type="button"

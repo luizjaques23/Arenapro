@@ -3,7 +3,6 @@ import {
   Award,
   Check,
   Copy,
-  Download,
   FileText,
   GitFork,
   Home,
@@ -17,14 +16,13 @@ import { computeStandings, computeTopScorers } from '../engine/tournamentEngine'
 import { buildShareTournamentUrl, publishTournamentLive } from '../services/liveSync';
 import { generateTournamentPdf } from '../services/pdfReport';
 import { shareTournamentSummary } from '../services/share';
-import { soundEngine } from '../services/sound';
 import type { Tournament } from '../types/tournament';
 
 interface ResultsScreenProps {
   tournament: Tournament;
   onViewBracket: () => void;
   onEditTeams?: () => void;
-  onExportJson: () => void;
+  onExportJson?: () => void;
   onGoHome: () => void;
 }
 
@@ -32,7 +30,6 @@ export function ResultsScreen({
   tournament,
   onViewBracket,
   onEditTeams,
-  onExportJson,
   onGoHome,
 }: ResultsScreenProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -53,7 +50,6 @@ export function ResultsScreen({
     );
 
   useEffect(() => {
-    soundEngine.playVictory();
     try {
       void confetti({
         particleCount: 90,
@@ -283,7 +279,7 @@ export function ResultsScreen({
       </section>
 
       {/* Secondary Actions */}
-      <div className={`grid ${onEditTeams ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2.5`}>
+      <div className={`grid ${onEditTeams ? 'grid-cols-3' : 'grid-cols-2'} gap-2.5`}>
         {onEditTeams && (
           <button
             type="button"
@@ -301,14 +297,6 @@ export function ResultsScreen({
         >
           <GitFork className="w-4 h-4" />
           Chaves
-        </button>
-        <button
-          type="button"
-          onClick={onExportJson}
-          className="h-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-bold text-xs flex items-center justify-center gap-1.5"
-        >
-          <Download className="w-4 h-4" />
-          Backup
         </button>
         <button
           type="button"

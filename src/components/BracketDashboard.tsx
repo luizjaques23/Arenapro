@@ -4,7 +4,6 @@ import {
   Clock,
   Copy,
   Crown,
-  Download,
   Flag,
   ListOrdered,
   Pencil,
@@ -31,7 +30,6 @@ interface BracketDashboardProps {
   onSkipOptionalMatch?: (matchId: string) => void;
   onFinishManually: () => void;
   onOpenResults: () => void;
-  onExportJson: () => void;
   onOpenReset: () => void;
   onEditTeams?: () => void;
   onDeleteTournament?: () => void;
@@ -93,20 +91,20 @@ function MatchCard({
 
   if (match.isSkipped) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/60 p-3.5 space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400">
+      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/60 p-2.5 space-y-1">
+        <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-slate-400">
           <span className="truncate">
             Jogo {displayMatchNum}
             {match.stageLabel ? ` • ${match.stageLabel}` : ''}
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+          <span className="px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
             {match.isConditionalReset ? 'Não necessária' : 'Dispensado'}
           </span>
         </div>
-        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+        <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
           {match.isConditionalReset
-            ? 'Campeão invicto definido na Grande Final (Jogo 22).'
-            : 'Disputa opcional dispensada pela organização.'}
+            ? 'Campeão invicto definido na Grande Final.'
+            : 'Disputa opcional dispensada.'}
         </p>
       </div>
     );
@@ -115,20 +113,20 @@ function MatchCard({
   if (match.isBye) {
     const byeWinner = teamA ?? teamB;
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/60 p-3.5 space-y-1.5">
-        <div className="flex items-center justify-between text-[11px] font-bold text-slate-400">
+      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/60 p-2.5 space-y-1">
+        <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
           <span>
-            Jogo {match.matchNumber}
+            Jogo {displayMatchNum}
             {match.stageLabel ? ` • ${match.stageLabel}` : ''}
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <span className="px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
             Chapéu
           </span>
         </div>
-        <div className="flex items-center gap-2 font-bold text-sm text-slate-800 dark:text-slate-200">
+        <div className="flex items-center gap-1.5 font-bold text-xs text-slate-800 dark:text-slate-200">
           {!isFutevolei && <span>{byeWinner?.emblem ?? '⏭️'}</span>}
           <span className="truncate">{byeWinner?.name ?? 'Passagem automática'}</span>
-          <span className="ml-auto text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+          <span className="ml-auto text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
             Avança
           </span>
         </div>
@@ -138,10 +136,10 @@ function MatchCard({
 
   const borderAccent =
     match.side === 'winners'
-      ? 'border-emerald-300 dark:border-emerald-800/80'
+      ? 'border-emerald-300/90 dark:border-emerald-800/80'
       : match.side === 'finals'
-        ? 'border-sky-400 dark:border-sky-700/80'
-        : 'border-amber-300 dark:border-amber-800/80';
+        ? 'border-sky-400/90 dark:border-sky-700/80'
+        : 'border-amber-300/90 dark:border-amber-800/80';
 
   const scoreTextA =
     scoringMode === 'sets' && match.sets.length === 1 && !isFinished
@@ -180,33 +178,33 @@ function MatchCard({
     Boolean(match.teamAId && match.teamBId);
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1">
       <button
         type="button"
         onClick={() => isReadyToPlay && onSelectMatch(match)}
         disabled={!isReadyToPlay}
-        className={`w-full text-left rounded-2xl border-2 ${borderAccent} bg-white/95 dark:bg-slate-900/95 p-3.5 shadow-sm transition ${isReadyToPlay
-          ? 'hover:border-slate-900 dark:hover:border-white active:scale-[0.98] cursor-pointer'
-          : 'opacity-90 cursor-default'
+        className={`w-full text-left rounded-xl border ${borderAccent} bg-white/95 dark:bg-slate-900/95 p-2.5 shadow-sm transition ${isReadyToPlay
+          ? 'hover:border-slate-900 dark:hover:border-white active:scale-[0.99] cursor-pointer'
+          : 'opacity-95 cursor-default'
           }`}
       >
-        <div className="flex items-center justify-between gap-2 text-[11px] font-bold mb-2">
+        <div className="flex items-center justify-between gap-1.5 text-[10px] font-bold mb-1.5">
           <span className="text-slate-500 dark:text-slate-400 truncate">
             Jogo {displayMatchNum}
             {match.stageLabel ? ` • ${match.stageLabel}` : ''}
           </span>
           {isFinished ? (
             <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 shrink-0">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Encerrado
+              <CheckCircle2 className="w-3 h-3" /> Encerrado
             </span>
           ) : isReadyToPlay ? (
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full shrink-0 ${match.status === 'live'
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] shrink-0 ${match.status === 'live'
                 ? 'bg-rose-500 text-white animate-pulse'
                 : 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950'
                 }`}
             >
-              <Play className="w-3 h-3 fill-current" />
+              <Play className="w-2.5 h-2.5 fill-current" />
               {isFutevolei
                 ? 'Definir Vencedor'
                 : match.status === 'live'
@@ -214,8 +212,8 @@ function MatchCard({
                   : 'Jogar'}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
-              <Clock className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] shrink-0">
+              <Clock className="w-2.5 h-2.5" />
               {match.isConditionalReset
                 ? 'Se necessária'
                 : readOnly && Boolean(match.teamAId && match.teamBId)
@@ -225,47 +223,47 @@ function MatchCard({
           )}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           {rows.map((row, idx) => {
             const isWinner = isFinished && Boolean(row.id) && match.winnerId === row.id;
             return (
               <div
                 key={idx}
-                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl ${isWinner
+                className={`flex items-center justify-between gap-2 px-2 py-1 rounded-lg ${isWinner
                   ? 'bg-emerald-50 dark:bg-emerald-950/50 font-extrabold'
                   : row.team
                     ? 'bg-slate-50 dark:bg-slate-800/60 font-semibold'
                     : 'bg-slate-50/70 dark:bg-slate-800/30 border border-dashed border-slate-200 dark:border-slate-700/70 font-semibold'
                   }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
                   {row.team ? (
                     <>
                       {seedCodeById?.get(row.team.id) && (
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200 shrink-0">
+                        <span className="px-1 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-[9px] font-extrabold text-emerald-800 dark:text-emerald-200 shrink-0">
                           {seedCodeById.get(row.team.id)}
                         </span>
                       )}
                       {!isFutevolei && (
                         <>
                           <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            className="w-2 h-2 rounded-full shrink-0"
                             style={{ backgroundColor: row.team.color }}
                           />
-                          <span className="text-sm">{row.team.emblem}</span>
+                          <span className="text-xs">{row.team.emblem}</span>
                         </>
                       )}
-                      <span className="text-sm text-slate-900 dark:text-white truncate">
+                      <span className="text-xs text-slate-900 dark:text-white truncate">
                         {row.team.name}
                       </span>
                     </>
                   ) : (
                     <>
-                      <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-[10px] font-extrabold text-slate-700 dark:text-slate-200">
+                      <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-[9px] font-extrabold text-slate-700 dark:text-slate-200">
                         {row.isByeSlot ? 'Chapéu' : row.placeholder}
                       </span>
-                      <span className="text-xs italic text-slate-400 truncate">
-                        {row.isByeSlot ? 'Passagem automática' : 'Aguardando definição'}
+                      <span className="text-[11px] italic text-slate-400 truncate">
+                        {row.isByeSlot ? 'Passagem automática' : 'Aguardando'}
                       </span>
                     </>
                   )}
@@ -273,12 +271,12 @@ function MatchCard({
 
                 {isFutevolei ? (
                   isWinner && (
-                    <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 shrink-0">
+                    <span className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 shrink-0">
                       Venceu
                     </span>
                   )
                 ) : (
-                  <span className="font-score text-xl font-extrabold text-slate-900 dark:text-white shrink-0">
+                  <span className="font-score text-base font-extrabold text-slate-900 dark:text-white shrink-0">
                     {isFinished || match.status === 'live' ? row.score : '-'}
                   </span>
                 )}
@@ -288,13 +286,13 @@ function MatchCard({
         </div>
 
         {!isFutevolei && scoringMode === 'sets' && isFinished && match.sets.length > 0 && (
-          <p className="text-[11px] font-semibold text-slate-400 mt-2 text-right">
+          <p className="text-[10px] font-semibold text-slate-400 mt-1.5 text-right">
             Sets: {match.sets.map((s) => `${s.scoreA}x${s.scoreB}`).join(' • ')}
           </p>
         )}
 
         {!isFinished && (match.destWinnerLabel || match.destLoserLabel) && (
-          <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-bold text-slate-400">
+          <div className="mt-1.5 pt-1 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[9.5px] font-bold text-slate-400">
             <span className="text-emerald-600 dark:text-emerald-400 truncate">
               {match.destWinnerLabel}
             </span>
@@ -309,9 +307,9 @@ function MatchCard({
         <button
           type="button"
           onClick={() => onSelectMatch(match)}
-          className="w-full h-8 px-3 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[11px] font-bold text-amber-800 dark:text-amber-300 flex items-center justify-center gap-1.5 transition"
+          className="w-full h-7 px-2.5 rounded-lg border border-amber-200 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[10px] font-bold text-amber-800 dark:text-amber-300 flex items-center justify-center gap-1 transition"
         >
-          <RotateCcw className="w-3 h-3" />
+          <RotateCcw className="w-2.5 h-2.5" />
           Corrigir resultado
         </button>
       )}
@@ -320,7 +318,7 @@ function MatchCard({
         <button
           type="button"
           onClick={() => onSkipOptionalMatch?.(match.id)}
-          className="w-full h-8 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition"
+          className="w-full h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 transition"
         >
           Dispensar disputa de 3º/4º (opcional)
         </button>
@@ -334,29 +332,27 @@ function DirectSecondRoundCard({ teams }: { teams: Team[] }) {
   if (directTeams.length === 0) return null;
   const targetMatches = ['05', '06', '07', '08'];
   return (
-    <div className="rounded-2xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 space-y-2">
-      <div className="flex items-center justify-between text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400">
+    <div className="rounded-xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-2.5 space-y-1.5">
+      <div className="flex items-center justify-between text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400">
         <span>Entrada Direta • 2ª Rodada</span>
-        <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200">
-          D9 a D12
+        <span className="px-1.5 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200">
+          Chapéu (D9 a D12)
         </span>
       </div>
-      <div className="space-y-1">
-        {
-          directTeams.map((tm, idx) => (
-            <div
-              key={tm.id}
-              className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-200"
-            >
-              <span className="truncate">
-                D{idx + 9}: {tm.name}
-              </span>
-              <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
-                → Jogo {targetMatches[idx] ?? '2ª Rodada'}
-              </span>
-            </div>
-          ))
-        }
+      <div className="space-y-0.5">
+        {directTeams.map((tm, idx) => (
+          <div
+            key={tm.id}
+            className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800 dark:text-slate-200"
+          >
+            <span className="truncate">
+              D{idx + 9}: {tm.name}
+            </span>
+            <span className="text-[9.5px] font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
+              → Jogo {targetMatches[idx] ?? '2ª Rodada'}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -398,7 +394,7 @@ function BracketSection({
   onSkipOptionalMatch?: (matchId: string) => void;
 }) {
   return (
-    <section className="space-y-3">
+    <section className="space-y-2.5">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span
           className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${badgeClass}`}
@@ -413,29 +409,29 @@ function BracketSection({
       </div>
 
       {rounds.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-amber-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/40 p-5 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl border border-dashed border-amber-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/40 p-4 text-xs font-medium text-slate-500 dark:text-slate-400">
           {emptyNote}
         </div>
       ) : (
         <div
-          className={`flex gap-4 overflow-x-auto pb-3 snap-x ${reverseColumnsOnDesktop ? 'lg:flex-row-reverse' : ''
+          className={`flex gap-3 overflow-x-auto pb-2.5 snap-x ${reverseColumnsOnDesktop ? 'lg:flex-row-reverse' : ''
             }`}
         >
           {rounds.map((round) => (
             <div
               key={`${round.side}_${round.roundIndex}`}
-              className="min-w-[260px] sm:min-w-[280px] flex-1 space-y-2.5 snap-start"
+              className="min-w-[220px] sm:min-w-[235px] flex-1 space-y-2 snap-start"
             >
-              <div className="px-2 flex items-center justify-between">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              <div className="px-1.5 flex items-center justify-between">
+                <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   {round.name}
                 </h3>
-                <span className="text-[11px] font-bold text-slate-400">
+                <span className="text-[10px] font-bold text-slate-400">
                   {round.matches.filter((m) => m.status === 'finished').length}/
                   {round.matches.length}
                 </span>
               </div>
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {round.matches.map((m) => (
                   <MatchCard
                     key={m.id}
@@ -471,7 +467,6 @@ export function BracketDashboard({
   onSkipOptionalMatch,
   onFinishManually,
   onOpenResults,
-  onExportJson,
   onOpenReset,
   onEditTeams,
   onDeleteTournament,
@@ -481,6 +476,7 @@ export function BracketDashboard({
   >('all');
   const [directPickMatch, setDirectPickMatch] = useState<Match | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [busyAlert, setBusyAlert] = useState<string | null>(null);
 
   const isFutevolei = tournament.sport.id === 'futevolei';
   const sportName = getSportDisplayName(tournament.sport);
@@ -492,7 +488,6 @@ export function BracketDashboard({
   const is16Format = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 16);
   const hasSeedTags = is12DoubleElim || is16Format;
   const allowCorrection = Boolean(bracket?.isHybridGraph);
-  const seedCodeById = is12DoubleElim
   const seedCodeById = hasSeedTags
     ? new Map(tournament.teams.map((tm, idx) => [tm.id, `D${idx + 1}`]))
     : undefined;
@@ -525,9 +520,36 @@ export function BracketDashboard({
 
   const handleMatchAction = (match: Match) => {
     if (readOnly) return;
+    if (match.status !== 'finished' && match.status !== 'live') {
+      const busyMatch = allMatches.find(
+        (other) =>
+          other.id !== match.id &&
+          other.status === 'live' &&
+          (other.teamAId === match.teamAId ||
+            other.teamBId === match.teamAId ||
+            other.teamAId === match.teamBId ||
+            other.teamBId === match.teamBId),
+      );
+      if (busyMatch) {
+        setBusyAlert(
+          `Uma das duplas já está em quadra no Jogo ${formatMatchCode(
+            busyMatch.matchNumber,
+            hasSeedTags,
+          )}.`,
+        );
+        window.setTimeout(() => setBusyAlert(null), 3500);
+        return;
+      }
+    }
     if (isFutevolei) {
       setDirectPickMatch(match);
       return;
+    }
+    if (match.status === 'finished') {
+      const ok = window.confirm(
+        'Deseja corrigir o resultado deste jogo? Os confrontos dependentes serão recalculados automaticamente.',
+      );
+      if (!ok) return;
     }
     onOpenMatch(match.id);
   };
@@ -563,10 +585,15 @@ export function BracketDashboard({
     : undefined;
 
   return (
-    <main className="max-w-6xl mx-auto px-4 py-5 pb-28 space-y-5">
+    <main className="max-w-6xl mx-auto px-4 py-4 pb-24 space-y-4">
+      {busyAlert && (
+        <div className="rounded-2xl bg-amber-500 text-slate-950 px-4 py-2.5 text-xs font-extrabold shadow-md">
+          {busyAlert}
+        </div>
+      )}
       {/* Exclusive Share Tournament Link Bar (read-only access without password) */}
       {shareUrl && (
-        <section className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 p-3.5 flex items-center justify-between gap-3">
+        <section className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 p-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <div className="min-w-0">
@@ -589,7 +616,7 @@ export function BracketDashboard({
         </section>
       )}
 
-      {/* Top Info + Quick Actions */}
+      {/* Top Info + Quick Actions (sem botão Backup JSON) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
           {sportName} • {tournament.teams.length} participantes •{' '}
@@ -622,14 +649,6 @@ export function BracketDashboard({
             )}
             <button
               type="button"
-              onClick={onExportJson}
-              className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-200"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Backup JSON
-            </button>
-            <button
-              type="button"
               onClick={onOpenReset}
               className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 text-xs font-bold flex items-center gap-1.5 text-rose-600 dark:text-rose-400"
             >
@@ -642,18 +661,15 @@ export function BracketDashboard({
 
       {/* Champion Defined while Optional 3rd/4th Match is still pending */}
       {onlyOptionalLeft && (
-        <div className="rounded-3xl bg-gradient-to-r from-emerald-500 to-amber-500 p-4 sm:p-5 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+        <div className="rounded-2xl bg-gradient-to-r from-emerald-500 to-amber-500 p-4 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
           <div className="flex items-center gap-3">
-            <Trophy className="w-8 h-8 shrink-0" />
+            <Trophy className="w-7 h-7 shrink-0" />
             <div>
               <p className="text-xs font-extrabold uppercase tracking-wider">
                 Campeão Definido!
               </p>
-              <p className="font-extrabold text-lg">
+              <p className="font-extrabold text-base">
                 1º Campeão: {getTeam(tournament.teams, tournament.championId)?.name ?? '-'}
-              </p>
-              <p className="text-xs font-bold opacity-85">
-                Resta apenas a disputa opcional de 3º/4º lugar (Jogo 24).
               </p>
             </div>
           </div>
@@ -661,9 +677,9 @@ export function BracketDashboard({
             <button
               type="button"
               onClick={() => onSkipOptionalMatch(pendingOptionalMatches[0].id)}
-              className="w-full sm:w-auto h-11 px-5 rounded-2xl bg-slate-950 text-white font-extrabold text-xs sm:text-sm shrink-0"
+              className="w-full sm:w-auto h-10 px-4 rounded-xl bg-slate-950 text-white font-extrabold text-xs shrink-0"
             >
-              Dispensar Jogo 24 e Encerrar
+              Dispensar 3º/4º e Encerrar
             </button>
           )}
         </div>
@@ -671,14 +687,14 @@ export function BracketDashboard({
 
       {/* Finished Banner */}
       {tournament.status === 'finished' && (
-        <div className="rounded-3xl bg-gradient-to-r from-amber-500 to-emerald-500 p-4 sm:p-5 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+        <div className="rounded-2xl bg-gradient-to-r from-amber-500 to-emerald-500 p-4 text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
           <div className="flex items-center gap-3">
-            <Trophy className="w-8 h-8 shrink-0" />
+            <Trophy className="w-7 h-7 shrink-0" />
             <div>
               <p className="text-xs font-extrabold uppercase tracking-wider">
                 Torneio Finalizado!
               </p>
-              <p className="font-extrabold text-lg">
+              <p className="font-extrabold text-base sm:text-lg">
                 1º Campeão: {getTeam(tournament.teams, tournament.championId)?.name ?? '-'}
                 {tournament.thirdPlaceId
                   ? ` • 3º: ${getTeam(tournament.teams, tournament.thirdPlaceId)?.name ?? '-'}`
@@ -690,7 +706,7 @@ export function BracketDashboard({
             <button
               type="button"
               onClick={onOpenResults}
-              className="w-full sm:w-auto h-11 px-5 rounded-2xl bg-slate-950 text-white font-extrabold text-sm"
+              className="w-full sm:w-auto h-10 px-4 rounded-xl bg-slate-950 text-white font-extrabold text-xs sm:text-sm"
             >
               Ver Pódio e PDF
             </button>
@@ -701,38 +717,36 @@ export function BracketDashboard({
       {/* BRACKET MODE */}
       {tournament.format === 'bracket' && bracket && (
         <>
-          {/* Lista de Próximos Jogos Liberados (confrontos com as 2 duplas definidas para quadras simultâneas) */}
-          {is12DoubleElim && nextReadyMatches.length > 0 && (
-            { hasSeedTags && nextReadyMatches.length > 0 && (
-              <section className="rounded-3xl bg-white dark:bg-slate-900 border-2 border-emerald-300 dark:border-emerald-800/80 p-4 sm:p-5 space-y-3 shadow-sm">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500 text-slate-950">
-                    Próximos Jogos Liberados ({nextReadyMatches.length})
-                  </span>
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    Duplas definidas • Liberados para jogos simultâneos em quadras diferentes
-                  </span>
-                </div>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  {nextReadyMatches.map((m) => (
-                    <MatchCard
-                      key={`ready_${m.id}`}
-                      match={m}
-                      teams={tournament.teams}
-                      scoringMode={tournament.sport.scoringMode}
-                      isFutevolei={isFutevolei}
-                      readOnly={readOnly}
-                      padTwoDigits={is12DoubleElim}
-                      padTwoDigits={hasSeedTags}
-                      allowCorrection={allowCorrection}
-                      seedCodeById={seedCodeById}
-                      onSelectMatch={handleMatchAction}
-                      onSkipOptionalMatch={onSkipOptionalMatch}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
+          {/* Lista de Próximos Jogos Liberados (12 e 16 duplas) */}
+          {hasSeedTags && nextReadyMatches.length > 0 && (
+            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800/80 p-3.5 space-y-2.5 shadow-sm">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500 text-slate-950">
+                  Próximos Jogos Liberados ({nextReadyMatches.length})
+                </span>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                  Duplas definidas • Liberados para jogos simultâneos em quadras diferentes
+                </span>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                {nextReadyMatches.map((m) => (
+                  <MatchCard
+                    key={`ready_${m.id}`}
+                    match={m}
+                    teams={tournament.teams}
+                    scoringMode={tournament.sport.scoringMode}
+                    isFutevolei={isFutevolei}
+                    readOnly={readOnly}
+                    padTwoDigits={hasSeedTags}
+                    allowCorrection={allowCorrection}
+                    seedCodeById={seedCodeById}
+                    onSelectMatch={handleMatchAction}
+                    onSkipOptionalMatch={onSkipOptionalMatch}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
           <div className="flex gap-2 overflow-x-auto pb-1">
             {[
@@ -744,9 +758,7 @@ export function BracketDashboard({
                 ? [
                   {
                     id: 'winners',
-                    label: is12DoubleElim
-                      ? 'Chave Principal'
-                      : '1. Chave dos Vencedores',
+                    label: hasSeedTags ? 'Chave Principal' : '1. Chave dos Vencedores',
                   },
                 ]
                 : []),
@@ -754,7 +766,7 @@ export function BracketDashboard({
                 ? [
                   {
                     id: 'losers',
-                    label: is12DoubleElim ? 'Repescagem' : '2. Repescagem',
+                    label: hasSeedTags ? 'Repescagem' : '2. Repescagem',
                   },
                 ]
                 : []),
@@ -762,7 +774,7 @@ export function BracketDashboard({
                 ? [
                   {
                     id: 'finals',
-                    label: is12DoubleElim
+                    label: hasSeedTags
                       ? 'Semifinais, 3º Lugar e Final'
                       : '3. Fase Final (Semis e Finais)',
                   },
@@ -773,7 +785,7 @@ export function BracketDashboard({
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id as typeof filter)}
-                className={`h-10 px-4 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition ${filter === tab.id
+                className={`h-9 px-3.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition ${filter === tab.id
                   ? 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950'
                   : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
@@ -785,9 +797,9 @@ export function BracketDashboard({
           </div>
 
           {filter === 'blocks' && bracket.isHybridGraph && (
-            <div className="space-y-5">
+            <div className="space-y-4">
               {blockEntries.map(([blockNum, matches]) => (
-                <section key={blockNum} className="space-y-2.5">
+                <section key={blockNum} className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-slate-900 dark:bg-slate-800 text-white">
                       {bracket.bracketSize === 16 && BLOCK_TITLES[blockNum]
@@ -801,7 +813,7 @@ export function BracketDashboard({
                       concluídos
                     </span>
                   </div>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
                     {matches.map((m) => (
                       <MatchCard
                         key={m.id}
@@ -810,7 +822,7 @@ export function BracketDashboard({
                         scoringMode={tournament.sport.scoringMode}
                         isFutevolei={isFutevolei}
                         readOnly={readOnly}
-                        padTwoDigits={is12DoubleElim}
+                        padTwoDigits={hasSeedTags}
                         allowCorrection={allowCorrection}
                         seedCodeById={seedCodeById}
                         onSelectMatch={handleMatchAction}
@@ -826,24 +838,23 @@ export function BracketDashboard({
             </div>
           )}
 
-          {(filter === 'all' || filter === 'winners') &&
-            {/* Posicionamento Visual Oficial de 16 Duplas (Tabela Completa) */ }
-            {is16Format && filter === 'all' && (
-            <div className="space-y-6">
-              <div className="grid lg:grid-cols-2 gap-4">
+          {/* Posicionamento Visual Oficial de 16 Duplas (Tabela Completa) */}
+          {is16Format && filter === 'all' && (
+            <div className="space-y-4">
+              <div className="grid lg:grid-cols-2 gap-3">
                 {/* LADO ESQUERDO SUPERIOR: Jogos 01, 02, 03, 04, 09, 10 e 21 */}
-                <section className="rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-emerald-200 dark:border-emerald-900/70 p-4 space-y-3">
-                  <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                <section className="rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-emerald-200 dark:border-emerald-900/70 p-3.5 space-y-2.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                     Lado Esquerdo Superior — Chave Principal (01–04, 09–10, 21)
                   </span>
-                  <div className="grid sm:grid-cols-3 gap-2.5">
+                  <div className="grid sm:grid-cols-3 gap-2">
                     {[
                       { label: '1ª Rodada', nums: [1, 2, 3, 4] },
                       { label: '2ª Rodada', nums: [9, 10] },
                       { label: '3ª Rodada', nums: [21] },
                     ].map((col) => (
-                      <div key={col.label} className="space-y-2">
-                        <p className="text-[11px] font-extrabold uppercase text-slate-500 px-1">
+                      <div key={col.label} className="space-y-1.5">
+                        <p className="text-[10px] font-extrabold uppercase text-slate-500 px-1">
                           {col.label}
                         </p>
                         {pickMatches(col.nums).map((m) => (
@@ -866,19 +877,19 @@ export function BracketDashboard({
                 </section>
 
                 {/* LADO DIREITO SUPERIOR: Jogos 13, 14, 17, 18, 23 e 25 */}
-                <section className="rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-900/70 p-4 space-y-3">
-                  <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+                <section className="rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-900/70 p-3.5 space-y-2.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
                     Lado Direito Superior — Repescagem (13–14, 17–18, 23, 25)
                   </span>
-                  <div className="grid sm:grid-cols-4 gap-2.5">
+                  <div className="grid sm:grid-cols-4 gap-2">
                     {[
                       { label: 'Última', nums: [25] },
                       { label: '3ª Rod.', nums: [23] },
                       { label: '2ª Rod.', nums: [17, 18] },
                       { label: '1ª Rod.', nums: [13, 14] },
                     ].map((col) => (
-                      <div key={col.label} className="space-y-2">
-                        <p className="text-[11px] font-extrabold uppercase text-slate-500 px-1">
+                      <div key={col.label} className="space-y-1.5">
+                        <p className="text-[10px] font-extrabold uppercase text-slate-500 px-1">
                           {col.label}
                         </p>
                         {pickMatches(col.nums).map((m) => (
@@ -902,12 +913,12 @@ export function BracketDashboard({
               </div>
 
               {/* CENTRO: Semifinal A (27) | Grande Final (30) + 3º/4º (29) | Semifinal B (28) */}
-              <section className="rounded-3xl bg-sky-50/80 dark:bg-sky-950/30 border-2 border-sky-300 dark:border-sky-800 p-4 sm:p-5 space-y-4">
-                <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-sky-500 text-slate-950">
+              <section className="rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-300 dark:border-sky-800 p-3.5 sm:p-4 space-y-3">
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-sky-500 text-slate-950">
                   Centro — Semifinais, Grande Final (30) e 3º/4º Lugar (29)
                 </span>
-                <div className="max-w-md mx-auto">
-                  <p className="text-[11px] font-extrabold uppercase text-sky-700 dark:text-sky-300 mb-1.5 text-center">
+                <div className="max-w-sm mx-auto">
+                  <p className="text-[10px] font-extrabold uppercase text-sky-700 dark:text-sky-300 mb-1 text-center">
                     Centro Superior — Jogo 27 (Semifinal A)
                   </p>
                   {pickMatches([27]).map((m) => (
@@ -925,9 +936,9 @@ export function BracketDashboard({
                     />
                   ))}
                 </div>
-                <div className="grid sm:grid-cols-2 gap-3 max-w-3xl mx-auto">
+                <div className="grid sm:grid-cols-2 gap-2.5 max-w-2xl mx-auto">
                   <div>
-                    <p className="text-[11px] font-extrabold uppercase text-emerald-700 dark:text-emerald-300 mb-1.5 text-center">
+                    <p className="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-300 mb-1 text-center">
                       Centro Esquerdo — Jogo 30 (1º e 2º Lugar)
                     </p>
                     {pickMatches([30]).map((m) => (
@@ -946,7 +957,7 @@ export function BracketDashboard({
                     ))}
                   </div>
                   <div>
-                    <p className="text-[11px] font-extrabold uppercase text-amber-700 dark:text-amber-300 mb-1.5 text-center">
+                    <p className="text-[10px] font-extrabold uppercase text-amber-700 dark:text-amber-300 mb-1 text-center">
                       Centro Direito — Jogo 29 (3º e 4º Lugar)
                     </p>
                     {pickMatches([29]).map((m) => (
@@ -965,8 +976,8 @@ export function BracketDashboard({
                     ))}
                   </div>
                 </div>
-                <div className="max-w-md mx-auto">
-                  <p className="text-[11px] font-extrabold uppercase text-sky-700 dark:text-sky-300 mb-1.5 text-center">
+                <div className="max-w-sm mx-auto">
+                  <p className="text-[10px] font-extrabold uppercase text-sky-700 dark:text-sky-300 mb-1 text-center">
                     Centro Inferior — Jogo 28 (Semifinal B)
                   </p>
                   {pickMatches([28]).map((m) => (
@@ -986,20 +997,20 @@ export function BracketDashboard({
                 </div>
               </section>
 
-              <div className="grid lg:grid-cols-2 gap-4">
+              <div className="grid lg:grid-cols-2 gap-3">
                 {/* LADO ESQUERDO INFERIOR: Jogos 05, 06, 07, 08, 11, 12 e 22 */}
-                <section className="rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-emerald-200 dark:border-emerald-900/70 p-4 space-y-3">
-                  <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                <section className="rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-emerald-200 dark:border-emerald-900/70 p-3.5 space-y-2.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                     Lado Esquerdo Inferior — Chave Principal (05–08, 11–12, 22)
                   </span>
-                  <div className="grid sm:grid-cols-3 gap-2.5">
+                  <div className="grid sm:grid-cols-3 gap-2">
                     {[
                       { label: '1ª Rodada', nums: [5, 6, 7, 8] },
                       { label: '2ª Rodada', nums: [11, 12] },
                       { label: '3ª Rodada', nums: [22] },
                     ].map((col) => (
-                      <div key={col.label} className="space-y-2">
-                        <p className="text-[11px] font-extrabold uppercase text-slate-500 px-1">
+                      <div key={col.label} className="space-y-1.5">
+                        <p className="text-[10px] font-extrabold uppercase text-slate-500 px-1">
                           {col.label}
                         </p>
                         {pickMatches(col.nums).map((m) => (
@@ -1022,19 +1033,19 @@ export function BracketDashboard({
                 </section>
 
                 {/* LADO DIREITO INFERIOR: Jogos 15, 16, 19, 20, 24 e 26 */}
-                <section className="rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-900/70 p-4 space-y-3">
-                  <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+                <section className="rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-900/70 p-3.5 space-y-2.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
                     Lado Direito Inferior — Repescagem (15–16, 19–20, 24, 26)
                   </span>
-                  <div className="grid sm:grid-cols-4 gap-2.5">
+                  <div className="grid sm:grid-cols-4 gap-2">
                     {[
                       { label: 'Última', nums: [26] },
                       { label: '3ª Rod.', nums: [24] },
                       { label: '2ª Rod.', nums: [19, 20] },
                       { label: '1ª Rod.', nums: [15, 16] },
                     ].map((col) => (
-                      <div key={col.label} className="space-y-2">
-                        <p className="text-[11px] font-extrabold uppercase text-slate-500 px-1">
+                      <div key={col.label} className="space-y-1.5">
+                        <p className="text-[10px] font-extrabold uppercase text-slate-500 px-1">
                           {col.label}
                         </p>
                         {pickMatches(col.nums).map((m) => (
@@ -1063,7 +1074,7 @@ export function BracketDashboard({
             bracket.winnersRounds.length > 0 && (
               <BracketSection
                 title={
-                  is12DoubleElim
+                  hasSeedTags
                     ? 'Chave Principal'
                     : '1. Chave dos Vencedores (Lado Esquerdo)'
                 }
@@ -1079,7 +1090,7 @@ export function BracketDashboard({
                 isFutevolei={isFutevolei}
                 readOnly={readOnly}
                 show12TeamByeCard={is12DoubleElim}
-                padTwoDigits={is12DoubleElim}
+                padTwoDigits={hasSeedTags}
                 allowCorrection={allowCorrection}
                 seedCodeById={seedCodeById}
                 onSelectMatch={handleMatchAction}
@@ -1087,29 +1098,31 @@ export function BracketDashboard({
               />
             )}
 
-          {!is12DoubleElim && (filter === 'all' || filter === 'finals') && finalsRounds.length > 0 && (
-            {!is12DoubleElim && ((!is16Format && filter === 'all') || filter === 'finals') && finalsRounds.length > 0 && (
-          <BracketSection
-            title="3. Fase Final — Semifinais, 3º/4º e Final (Centro)"
-            subtitle="Eliminatória simples: define do 1º ao 4º lugar"
-            badgeClass="bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800"
-            rounds={finalsRounds}
-            teams={tournament.teams}
-            scoringMode={tournament.sport.scoringMode}
-            isFutevolei={isFutevolei}
-            readOnly={readOnly}
-            allowCorrection={allowCorrection}
-            onSelectMatch={handleMatchAction}
-            onSkipOptionalMatch={onSkipOptionalMatch}
-          />
+          {!is12DoubleElim &&
+            ((!is16Format && filter === 'all') || filter === 'finals') &&
+            finalsRounds.length > 0 && (
+              <BracketSection
+                title="3. Fase Final — Semifinais, 3º/4º e Final (Centro)"
+                subtitle="Eliminatória simples: define do 1º ao 4º lugar"
+                badgeClass="bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800"
+                rounds={finalsRounds}
+                teams={tournament.teams}
+                scoringMode={tournament.sport.scoringMode}
+                isFutevolei={isFutevolei}
+                readOnly={readOnly}
+                padTwoDigits={hasSeedTags}
+                allowCorrection={allowCorrection}
+                seedCodeById={seedCodeById}
+                onSelectMatch={handleMatchAction}
+                onSkipOptionalMatch={onSkipOptionalMatch}
+              />
             )}
 
-          {(filter === 'all' || filter === 'losers') &&
-            {((!is16Format && filter === 'all') || filter === 'losers') &&
+          {((!is16Format && filter === 'all') || filter === 'losers') &&
             bracket.losersRounds.length > 0 && (
               <BracketSection
                 title={
-                  is12DoubleElim
+                  hasSeedTags
                     ? 'Repescagem'
                     : '2. Chave da Repescagem / Perdedores (Lado Direito)'
                 }
@@ -1125,7 +1138,7 @@ export function BracketDashboard({
                 isFutevolei={isFutevolei}
                 readOnly={readOnly}
                 reverseColumnsOnDesktop={bracket.isHybridGraph && !is12DoubleElim}
-                padTwoDigits={is12DoubleElim}
+                padTwoDigits={hasSeedTags}
                 allowCorrection={allowCorrection}
                 seedCodeById={seedCodeById}
                 emptyNote="Os perdedores aparecerão aqui conforme os jogos da Chave Principal forem concluídos."
@@ -1144,7 +1157,7 @@ export function BracketDashboard({
               scoringMode={tournament.sport.scoringMode}
               isFutevolei={isFutevolei}
               readOnly={readOnly}
-              padTwoDigits={is12DoubleElim}
+              padTwoDigits={hasSeedTags}
               allowCorrection={allowCorrection}
               seedCodeById={seedCodeById}
               onSelectMatch={handleMatchAction}
@@ -1152,14 +1165,11 @@ export function BracketDashboard({
             />
           )}
 
-          {/* Lista de Duplas Eliminadas (12 duplas) */}
-          {is12DoubleElim && (
-            {/* Lista de Duplas Eliminadas (12 e 16 duplas) */ }
-            {hasSeedTags && (
-            <section className="rounded-3xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
+          {/* Lista de Duplas Eliminadas (12 e 16 duplas) */}
+          {hasSeedTags && (
+            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-slate-800 p-3.5 sm:p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-                  Duplas Eliminadas ({bracket.eliminated.length}/8)
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
                   Duplas Eliminadas ({bracket.eliminated.length}/{is16Format ? 12 : 8})
                 </span>
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
@@ -1178,11 +1188,11 @@ export function BracketDashboard({
                     return (
                       <div
                         key={rec.teamId}
-                        className="rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 px-3 py-2 flex items-center justify-between gap-2"
+                        className="rounded-lg bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 px-2.5 py-1.5 flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           {seedTag && (
-                            <span className="px-1.5 py-0.5 rounded bg-rose-200/80 dark:bg-rose-900/70 text-[10px] font-extrabold text-rose-900 dark:text-rose-200 shrink-0">
+                            <span className="px-1 py-0.5 rounded bg-rose-200/80 dark:bg-rose-900/70 text-[9px] font-extrabold text-rose-900 dark:text-rose-200 shrink-0">
                               {seedTag}
                             </span>
                           )}
@@ -1207,9 +1217,9 @@ export function BracketDashboard({
 
       {/* KING OF THE COURT MODE */}
       {tournament.format === 'king_of_court' && koc && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {tournament.status !== 'finished' && koc.currentMatchId && (
-            <section className="rounded-3xl bg-slate-900 text-white p-5 sm:p-6 border border-amber-500/40 shadow-xl space-y-5">
+            <section className="rounded-2xl bg-slate-900 text-white p-4 sm:p-5 border border-amber-500/40 shadow-xl space-y-4">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
                   <Crown className="w-4 h-4" /> Em Quadra Agora • Jogo {koc.nextMatchNumber - 1}
@@ -1229,11 +1239,11 @@ export function BracketDashboard({
                   return (
                     <div
                       key={idx}
-                      className={`rounded-2xl p-4 bg-white/5 border ${isKing ? 'border-amber-400' : 'border-white/10'
+                      className={`rounded-xl p-3.5 bg-white/5 border ${isKing ? 'border-amber-400' : 'border-white/10'
                         }`}
                     >
-                      {!isFutevolei && <div className="text-3xl mb-1">{tm?.emblem ?? '⚽'}</div>}
-                      <p className="font-extrabold text-base sm:text-lg truncate">
+                      {!isFutevolei && <div className="text-2xl mb-1">{tm?.emblem ?? '⚽'}</div>}
+                      <p className="font-extrabold text-sm sm:text-base truncate">
                         {tm?.name ?? 'Time'}
                       </p>
                       {isKing && (
@@ -1244,18 +1254,18 @@ export function BracketDashboard({
                     </div>
                   );
                 })[0]}
-                <div className="font-score text-3xl font-extrabold text-amber-400">VS</div>
+                <div className="font-score text-2xl font-extrabold text-amber-400">VS</div>
                 {[koc.courtTeamAId, koc.courtTeamBId].map((tid, idx) => {
                   const tm = getTeam(tournament.teams, tid);
                   const isKing = tid && koc.currentKingTeamId === tid;
                   return (
                     <div
                       key={idx}
-                      className={`rounded-2xl p-4 bg-white/5 border ${isKing ? 'border-amber-400' : 'border-white/10'
+                      className={`rounded-xl p-3.5 bg-white/5 border ${isKing ? 'border-amber-400' : 'border-white/10'
                         }`}
                     >
-                      {!isFutevolei && <div className="text-3xl mb-1">{tm?.emblem ?? '⚽'}</div>}
-                      <p className="font-extrabold text-base sm:text-lg truncate">
+                      {!isFutevolei && <div className="text-2xl mb-1">{tm?.emblem ?? '⚽'}</div>}
+                      <p className="font-extrabold text-sm sm:text-base truncate">
                         {tm?.name ?? 'Time'}
                       </p>
                       {isKing && (
@@ -1275,9 +1285,9 @@ export function BracketDashboard({
                     const current = koc.matches.find((m) => m.id === koc.currentMatchId);
                     if (current) handleMatchAction(current);
                   }}
-                  className="w-full h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition"
+                  className="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition"
                 >
-                  <Swords className="w-5 h-5" />
+                  <Swords className="w-4 h-4" />
                   {isFutevolei ? 'Definir Vencedor da Quadra' : 'Abrir Placar Ao Vivo'}
                 </button>
               )}
@@ -1285,7 +1295,7 @@ export function BracketDashboard({
           )}
 
           {/* Queue */}
-          <section className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-5 space-y-3">
+          <section className="rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 p-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <Users className="w-4 h-4" /> Fila de Desafiantes ({koc.queue.length})
@@ -1302,7 +1312,7 @@ export function BracketDashboard({
                   return (
                     <div
                       key={`${tid}_${idx}`}
-                      className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-xs font-bold flex items-center gap-2"
+                      className="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5"
                     >
                       <span className="text-amber-600 dark:text-amber-400">{idx + 1}º</span>
                       {!isFutevolei && <span>{tm?.emblem}</span>}
@@ -1315,11 +1325,11 @@ export function BracketDashboard({
           </section>
 
           {koc.matches.filter((m) => m.status === 'finished').length > 0 && (
-            <section className="space-y-2.5">
+            <section className="space-y-2">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Partidas Realizadas
               </h3>
-              <div className="grid sm:grid-cols-2 gap-2.5">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {koc.matches
                   .filter((m) => m.status === 'finished')
                   .slice()
@@ -1343,9 +1353,9 @@ export function BracketDashboard({
             <button
               type="button"
               onClick={onFinishManually}
-              className="w-full h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg"
+              className="w-full h-12 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg"
             >
-              <Flag className="w-5 h-5" />
+              <Flag className="w-4 h-4" />
               Encerrar Rei da Quadra e Ver Campeão
             </button>
           )}
@@ -1355,14 +1365,14 @@ export function BracketDashboard({
       {/* Direct Winner Selection Modal for Futevôlei (no score inputs) */}
       {!readOnly && isFutevolei && directPickMatch && directTeamA && directTeamB && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  Jogo {formatMatchCode(directPickMatch.matchNumber, is12DoubleElim)}
+                  Jogo {formatMatchCode(directPickMatch.matchNumber, hasSeedTags)}
                   {directPickMatch.stageLabel ? ` • ${directPickMatch.stageLabel}` : ''}
                 </p>
-                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
                   {directPickMatch.status === 'finished'
                     ? 'Corrigir vencedor do confronto'
                     : 'Quem venceu o confronto?'}
@@ -1376,25 +1386,35 @@ export function BracketDashboard({
               <button
                 type="button"
                 onClick={() => setDirectPickMatch(null)}
-                className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500"
+                className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {[directTeamA, directTeamB].map((tm) => (
                 <button
                   key={tm.id}
                   type="button"
                   onClick={() => {
+                    if (
+                      directPickMatch.status === 'finished' &&
+                      directPickMatch.winnerId &&
+                      directPickMatch.winnerId !== tm.id
+                    ) {
+                      const ok = window.confirm(
+                        'Confirmar correção do resultado? Todos os confrontos dependentes deste jogo serão recalculados automaticamente.',
+                      );
+                      if (!ok) return;
+                    }
                     onSelectDirectWinner?.(directPickMatch.id, tm.id);
                     setDirectPickMatch(null);
                   }}
-                  className="w-full min-h-[64px] px-5 py-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 text-left flex items-center justify-between gap-3 active:scale-[0.98] transition"
+                  className="w-full min-h-[56px] px-4 py-2.5 rounded-2xl border border-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 text-left flex items-center justify-between gap-3 active:scale-[0.98] transition"
                 >
                   <div className="min-w-0">
-                    <p className="font-extrabold text-base text-slate-900 dark:text-white truncate">
+                    <p className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
                       {tm.name}
                     </p>
                     {tm.players.length > 0 && (
@@ -1403,7 +1423,7 @@ export function BracketDashboard({
                       </p>
                     )}
                   </div>
-                  <span className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shrink-0">
+                  <span className="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shrink-0">
                     {directPickMatch.status === 'finished' &&
                       directPickMatch.winnerId === tm.id
                       ? 'Vencedor atual'

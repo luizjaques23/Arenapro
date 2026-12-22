@@ -1,4 +1,4 @@
-import { ArrowLeft, Download, Moon, Sun, Trash2, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Download, Moon, Sun, Trash2 } from 'lucide-react';
 import { FutevoleiBall } from './FutevoleiBall';
 
 interface TopBarProps {
@@ -8,8 +8,6 @@ interface TopBarProps {
   onDeleteTournament?: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  muted: boolean;
-  onToggleMute: () => void;
   canInstall?: boolean;
   onInstallClick?: () => void;
 }
@@ -21,8 +19,6 @@ export function TopBar({
   onDeleteTournament,
   theme,
   onToggleTheme,
-  muted,
-  onToggleMute,
   canInstall,
   onInstallClick,
 }: TopBarProps) {
@@ -78,15 +74,6 @@ export function TopBar({
               <span className="hidden sm:inline">Instalar</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
-            title={muted ? 'Ativar sons' : 'Silenciar sons'}
-            className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition"
-          >
-            {muted ? <VolumeX className="w-5 h-5 text-rose-500" /> : <Volume2 className="w-5 h-5" />}
-          </button>
           <button
             type="button"
             onClick={onToggleTheme}

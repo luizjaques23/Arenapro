@@ -66,6 +66,7 @@ export function EditTeamsModal({
   const [swapSource, setSwapSource] = useState<string>('');
   const [swapTarget, setSwapTarget] = useState<string>('');
   const [swapFeedback, setSwapFeedback] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handlePlayerNameChange = (
     teamId: string,
@@ -250,6 +251,17 @@ export function EditTeamsModal({
       };
     });
 
+    const seenNames = new Set<string>();
+    for (const tm of finalTeams) {
+      const key = tm.name.trim().replace(/\s+/g, ' ').toLowerCase();
+      if (seenNames.has(key)) {
+        setSaveError(`Não é permitido duplicar o nome da dupla "${tm.name}".`);
+        return;
+      }
+      seenNames.add(key);
+    }
+
+    setSaveError(null);
     onSaveTeams(finalTeams);
   };
 
@@ -489,6 +501,12 @@ export function EditTeamsModal({
               ))}
             </div>
           </div>
+
+          {saveError && (
+            <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
+              {saveError}
+            </p>
+          )}
 
           {/* Modal Footer */}
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5 sticky bottom-0 bg-white dark:bg-slate-900 pb-1">

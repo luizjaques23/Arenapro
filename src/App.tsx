@@ -40,15 +40,12 @@ import {
   removeTournamentPinData,
   unlockTournamentSession,
 } from './services/pinAuth';
-import { soundEngine } from './services/sound';
 import {
-  exportTournamentJson,
   isTournamentExpired,
   loadDeletedTournamentIds,
   loadSettings,
   loadTournaments,
   markTournamentDeleted,
-  parseImportedTournament,
   pruneExpiredTournaments,
   saveSettings,
   saveTournaments,
@@ -105,7 +102,6 @@ export function App() {
     const root = document.documentElement;
     if (settings.theme === 'dark') root.classList.add('dark');
     else root.classList.remove('dark');
-    soundEngine.setMuted(settings.muted);
     saveSettings(settings);
   }, [settings]);
 
@@ -443,29 +439,6 @@ export function App() {
     );
   };
 
-  const handleImportJson = (rawText: string) => {
-    try {
-      const imported = parseImportedTournament(rawText);
-      setTournaments((prev) => {
-        const next = [imported, ...prev];
-        saveTournaments(next);
-        return next;
-      });
-      void publishTournamentLive(imported);
-      showToastMessage(`Torneio "${imported.name}" importado!`);
-      if (imported.status !== 'finished') {
-        lockTournamentSession();
-        setPendingPinRequest({ tournamentId: imported.id, action: 'open' });
-      } else {
-        enterTournamentDirect(imported);
-      }
-    } catch (err) {
-      showToastMessage(
-        err instanceof Error ? err.message : 'Falha ao importar JSON.',
-      );
-    }
-  };
-
   const handleInstallClick = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
@@ -565,8 +538,6 @@ export function App() {
           onToggleTheme={() =>
             setSettings((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }))
           }
-          muted={settings.muted}
-          onToggleMute={() => setSettings((s) => ({ ...s, muted: !s.muted }))}
           canInstall={Boolean(installPrompt) && !isStandalone}
           onInstallClick={handleInstallClick}
         />
@@ -605,7 +576,6 @@ export function App() {
                 }
                 onStartTournament={(shuffle) => {
                   updateActiveTournament((t) => startTournament(t, { shuffle }));
-                  soundEngine.playWhistle();
                   setScreen('bracket');
                 }}
                 onDeleteTournament={() => handleDeleteTournament(activeTournament.id)}
@@ -628,7 +598,6 @@ export function App() {
                     scoreB: 0,
                     sets: [],
                   });
-                  soundEngine.playWhistle();
                   updateActiveTournament(() => nextState);
                   if (nextState.status === 'finished') {
                     setScreen('results');
@@ -648,10 +617,6 @@ export function App() {
                   setScreen('results');
                 }}
                 onOpenResults={() => setScreen('results')}
-                onExportJson={() => {
-                  exportTournamentJson(activeTournament);
-                  showToastMessage('Backup JSON exportado!');
-                }}
                 onOpenReset={() => {
                   if (!isTournamentUnlockedInSession(activeTournament)) return;
                   setShowResetModal(true);
@@ -717,10 +682,6 @@ export function App() {
                       ? () => setShowEditTeamsModal(true)
                       : undefined
                   }
-                  onExportJson={() => {
-                    exportTournamentJson(activeTournament);
-                    showToastMessage('Backup JSON exportado!');
-                  }}
                   onGoHome={leaveToHome}
                 />
               )}
@@ -730,7 +691,6 @@ export function App() {
                 tournaments={tournaments}
                 onOpenTournament={handleOpenTournament}
                 onDeleteTournament={handleDeleteTournament}
-                onImportJson={handleImportJson}
               />
             )}
 

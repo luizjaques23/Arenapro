@@ -204,7 +204,6 @@ export function PublicWatchScreen({
             onOpenMatch={() => { }}
             onFinishManually={() => { }}
             onOpenResults={() => { }}
-            onExportJson={() => { }}
             onOpenReset={() => { }}
           />
 

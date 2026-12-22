@@ -183,6 +183,64 @@ describe('Official 16-Participant / 30-Match Hybrid Bracket Specification', () =
       'team_16',
     ]);
   });
+
+  it('uses D1..D16 labels, releases matches independently without waiting for full round, and recalculates cascade corrections', () => {
+    const base = createTournament({
+      name: 'Copa 16 Dinâmica',
+      sport,
+      format: 'bracket',
+      targetTeamsCount: 16,
+      teams: makeTeams(16),
+    });
+
+    let t = startTournament(base, { shuffle: false });
+    const byNum = (num: number) => getAllMatches(t).find((m) => m.matchNumber === num)!;
+
+    // Verify D1..D16 slot labels on initial 8 matches and only Jogos 01..08 are initially playable
+    expect(byNum(1).slotALabel).toBe('D1');
+    expect(byNum(1).slotBLabel).toBe('D2');
+    expect(byNum(8).slotALabel).toBe('D15');
+    expect(byNum(8).slotBLabel).toBe('D16');
+    expect(getPlayableMatches(t).map((m) => m.matchNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+
+    // Finish ONLY Jogos 01 and 02 -> Jogo 09 (V1xV2) and Jogo 16 (P2xP1) must unlock immediately without waiting for Jogos 03..08!
+    t = finishMatch(t, byNum(1).id, { winnerId: 'team_1', scoreA: 1, scoreB: 0, sets: [] });
+    t = finishMatch(t, byNum(2).id, { winnerId: 'team_3', scoreA: 1, scoreB: 0, sets: [] });
+
+    const unlockedAfter1And2 = getPlayableMatches(t).map((m) => m.matchNumber);
+    expect(unlockedAfter1And2).toContain(9);
+    expect(unlockedAfter1And2).toContain(16);
+    expect(unlockedAfter1And2).not.toContain(10);
+    expect([byNum(9).teamAId, byNum(9).teamBId]).toEqual(['team_1', 'team_3']);
+    expect([byNum(16).teamAId, byNum(16).teamBId]).toEqual(['team_4', 'team_2']);
+
+    // Finish Jogo 09 (team_1 beats team_3) and Jogo 16 (team_4 beats team_2 -> team_2 eliminated)
+    // plus independent Jogos 03 and 04 -> Jogo 10 (team_5 x team_7)
+    t = finishMatch(t, byNum(9).id, { winnerId: 'team_1', scoreA: 1, scoreB: 0, sets: [] });
+    t = finishMatch(t, byNum(16).id, { winnerId: 'team_4', scoreA: 1, scoreB: 0, sets: [] });
+    t = finishMatch(t, byNum(3).id, { winnerId: 'team_5', scoreA: 1, scoreB: 0, sets: [] });
+    t = finishMatch(t, byNum(4).id, { winnerId: 'team_7', scoreA: 1, scoreB: 0, sets: [] });
+    t = finishMatch(t, byNum(10).id, { winnerId: 'team_5', scoreA: 1, scoreB: 0, sets: [] });
+
+    expect(t.bracket!.eliminated.map((e) => e.teamId)).toContain('team_2');
+    expect([byNum(21).teamAId, byNum(21).teamBId]).toEqual(['team_1', 'team_5']);
+
+    // Correct Jogo 01 result: team_2 beats team_1 instead!
+    t = finishMatch(t, byNum(1).id, { winnerId: 'team_2', scoreA: 0, scoreB: 1, sets: [] });
+
+    // Dependent matches (Jogo 09, Jogo 16, Jogo 21) are recalculated/reopened and team_2 is no longer eliminated
+    expect([byNum(9).teamAId, byNum(9).teamBId]).toEqual(['team_2', 'team_3']);
+    expect(byNum(9).status).toBe('pending');
+    expect([byNum(16).teamAId, byNum(16).teamBId]).toEqual(['team_4', 'team_1']);
+    expect(byNum(16).status).toBe('pending');
+    expect([byNum(21).teamAId, byNum(21).teamBId]).toEqual([null, 'team_5']);
+    expect(t.bracket!.eliminated.map((e) => e.teamId)).not.toContain('team_2');
+
+    // Independent matches (Jogos 03, 04, 10) remain untouched and finished!
+    expect(byNum(3).status).toBe('finished');
+    expect(byNum(4).status).toBe('finished');
+    expect(byNum(10).status).toBe('finished');
+  });
 });
 
 describe('Bracket tournament engine across team counts (2 to 18 teams)', () => {
