@@ -8,6 +8,11 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { getSportDisplayName } from '../engine/sports';
+import {
+  getTournamentExpirationAnchor,
+  isTournamentExpired,
+  TOURNAMENT_EXPIRATION_MS,
+} from '../services/storage';
 import type { Tournament } from '../types/tournament';
 import { FutevoleiBall } from './FutevoleiBall';
 
@@ -31,9 +36,19 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const [filter, setFilter] = useState<'all' | 'active' | 'finished'>('all');
 
-  const sortedTournaments = [...tournaments].sort(
-    (a, b) => (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0),
-  );
+  const sortedTournaments = [...tournaments]
+    .filter((t) => !isTournamentExpired(t))
+    .sort((a, b) => (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0));
+
+  const formatRemaining24h = (t: Tournament): string => {
+    const anchor = getTournamentExpirationAnchor(t);
+    if (anchor === null) return 'Expira em breve';
+    const remainingMs = Math.max(0, TOURNAMENT_EXPIRATION_MS - (Date.now() - anchor));
+    const hours = Math.floor(remainingMs / (60 * 60 * 1000));
+    const mins = Math.floor((remainingMs % (60 * 60 * 1000)) / (60 * 1000));
+    if (hours >= 1) return `Expira em ${hours}h`;
+    return `Expira em ${Math.max(1, mins)}min`;
+  };
   const activeCount = sortedTournaments.filter((t) => t.status !== 'finished').length;
   const finishedCount = sortedTournaments.filter((t) => t.status === 'finished').length;
 
@@ -180,7 +195,8 @@ export function HomeScreen({
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 dark:text-white/75 mt-0.5 truncate">
-                        {sportName} • {formatName} • {t.teams.length} duplas/times
+                        {sportName} • {formatName} • {t.teams.length} duplas/times •{' '}
+                        {formatRemaining24h(t)}
                       </p>
                     </div>
                   </div>

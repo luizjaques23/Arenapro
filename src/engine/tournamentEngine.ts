@@ -1838,10 +1838,10 @@ const HYBRID_11_SPECS: HybridNodeSpec[] = buildCompactHybridSpecs([
 ]);
 
 /**
- * 13 duplas — 24 jogos, 1 folga na abertura (Entrada 13 estreia na Rodada 2).
- * Vencedores: 6 R1 + 3 R2 + 2 classificatórios → 2 invictos (V10 e V11).
- * Repescagem: P6xP5 / P4xP3 / P2xP1, cruzamento rotativo com P7..P9, e P10/P11
- * cruzam de lado (como P21/P22 no formato de 16) para evitar revanche nas semifinais.
+ * 13 duplas — 24 jogos, 5 jogos na 1ª rodada e 3 duplas no chapéu (D11, D12, D13 estreiam na Rodada 2).
+ * Vencedores: 5 R1 + 4 R2 + 2 classificatórios → 2 invictos (V10 e V11).
+ * Repescagem: Jogo 12 (P5xP4), R2 com cruzamento anti-revanche (P1xP7, P2xP8, P3xP9, V12xP6),
+ * R3 (V13xV14, V15xV16) e Última Rodada cruzada (P11xV17, P10xV18).
  */
 const HYBRID_13_SPECS: HybridNodeSpec[] = buildCompactHybridSpecs([
   { n: 1, side: W, round: 0, roundName: 'Rodada 1', stage: 'Rodada 1', block: 1, a: 0, b: 1 },
@@ -1849,22 +1849,22 @@ const HYBRID_13_SPECS: HybridNodeSpec[] = buildCompactHybridSpecs([
   { n: 3, side: W, round: 0, roundName: 'Rodada 1', stage: 'Rodada 1', block: 1, a: 4, b: 5 },
   { n: 4, side: W, round: 0, roundName: 'Rodada 1', stage: 'Rodada 1', block: 1, a: 6, b: 7 },
   { n: 5, side: W, round: 0, roundName: 'Rodada 1', stage: 'Rodada 1', block: 1, a: 8, b: 9 },
-  { n: 6, side: W, round: 0, roundName: 'Rodada 1', stage: 'Rodada 1', block: 1, a: 10, b: 11 },
-  { n: 7, side: W, round: 1, roundName: 'Rodada 2', stage: 'Rodada 2', block: 2, a: 'V1', b: 'V2' },
-  { n: 8, side: W, round: 1, roundName: 'Rodada 2', stage: 'Rodada 2', block: 2, a: 'V3', b: 'V4' },
+  { n: 6, side: W, round: 1, roundName: 'Rodada 2', stage: 'Rodada 2', block: 2, a: 10, b: 'V1' },
+  { n: 7, side: W, round: 1, roundName: 'Rodada 2', stage: 'Rodada 2', block: 2, a: 'V2', b: 'V3' },
+  { n: 8, side: W, round: 1, roundName: 'Rodada 2', stage: 'Rodada 2', block: 2, a: 11, b: 'V4' },
   { n: 9, side: W, round: 1, roundName: 'Rodada 2', stage: 'Rodada 2', block: 2, a: 'V5', b: 12 },
-  { n: 10, side: W, round: 2, roundName: 'Classificatórios', stage: 'Classificatório A', block: 3, a: 'V7', b: 'V8' },
-  { n: 11, side: W, round: 2, roundName: 'Classificatórios', stage: 'Classificatório B', block: 3, a: 'V6', b: 'V9' },
-  { n: 12, side: L, round: 0, roundName: 'Repescagem R1', stage: 'Repescagem R1', block: 2, a: 'P6', b: 'P5' },
-  { n: 13, side: L, round: 0, roundName: 'Repescagem R1', stage: 'Repescagem R1', block: 2, a: 'P4', b: 'P3' },
-  { n: 14, side: L, round: 0, roundName: 'Repescagem R1', stage: 'Repescagem R1', block: 2, a: 'P2', b: 'P1' },
-  { n: 15, side: L, round: 1, roundName: 'Repescagem R2', stage: 'Repescagem R2', block: 3, a: 'V12', b: 'P7' },
-  { n: 16, side: L, round: 1, roundName: 'Repescagem R2', stage: 'Repescagem R2', block: 3, a: 'V13', b: 'P9' },
-  { n: 17, side: L, round: 1, roundName: 'Repescagem R2', stage: 'Repescagem R2', block: 3, a: 'V14', b: 'P8' },
+  { n: 10, side: W, round: 2, roundName: 'Classificatórios', stage: 'Classificatório A', block: 3, a: 'V6', b: 'V7' },
+  { n: 11, side: W, round: 2, roundName: 'Classificatórios', stage: 'Classificatório B', block: 3, a: 'V8', b: 'V9' },
+  { n: 12, side: L, round: 0, roundName: 'Repescagem R1', stage: 'Repescagem R1', block: 2, a: 'P5', b: 'P4' },
+  { n: 13, side: L, round: 1, roundName: 'Repescagem R2', stage: 'Repescagem R2', block: 3, a: 'P1', b: 'P7' },
+  { n: 14, side: L, round: 1, roundName: 'Repescagem R2', stage: 'Repescagem R2', block: 3, a: 'P2', b: 'P8' },
+  { n: 15, side: L, round: 1, roundName: 'Repescagem R2', stage: 'Repescagem R2', block: 3, a: 'P3', b: 'P9' },
+  { n: 16, side: L, round: 1, roundName: 'Repescagem R2', stage: 'Repescagem R2', block: 3, a: 'V12', b: 'P6' },
+  { n: 17, side: L, round: 2, roundName: 'Repescagem R3', stage: 'Repescagem R3', block: 4, a: 'V13', b: 'V14' },
   { n: 18, side: L, round: 2, roundName: 'Repescagem R3', stage: 'Repescagem R3', block: 4, a: 'V15', b: 'V16' },
-  { n: 19, side: L, round: 3, roundName: 'Classif. Repescagem', stage: 'Classif. Repescagem A', block: 5, a: 'P10', b: 'V18' },
-  { n: 20, side: L, round: 3, roundName: 'Classif. Repescagem', stage: 'Classif. Repescagem B', block: 5, a: 'P11', b: 'V17' },
-  ...finalFour(21, 6, ['V10', 'V20'], ['V11', 'V19']),
+  { n: 19, side: L, round: 3, roundName: 'Classif. Repescagem', stage: 'Classif. Repescagem A', block: 5, a: 'P11', b: 'V17' },
+  { n: 20, side: L, round: 3, roundName: 'Classif. Repescagem', stage: 'Classif. Repescagem B', block: 5, a: 'P10', b: 'V18' },
+  ...finalFour(21, 6, ['V10', 'V19'], ['V11', 'V20']),
 ]);
 
 interface StringCodedHybridDef {

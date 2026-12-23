@@ -179,7 +179,8 @@ export function App() {
       });
     };
 
-    const intervalId = window.setInterval(cleanupExpired, 60_000);
+    cleanupExpired();
+    const intervalId = window.setInterval(cleanupExpired, 30_000);
     window.addEventListener('focus', cleanupExpired);
 
     const handleStorageChange = (e: StorageEvent) => {

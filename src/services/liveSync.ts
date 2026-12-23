@@ -499,34 +499,55 @@ export async function purgeExpiredTournamentFromRemote(
 ): Promise<void> {
   markTournamentDeleted(tournament.id);
   if (purgedRemoteIds.has(tournament.id)) return;
+  purgedRemoteIds.add(tournament.id);
   void purgeExpiredTournamentFromSync(tournament.id);
 
   if (isSupabaseConfigured()) {
     const baseUrl = supabaseConfig.url.replace(/\/+$/, '');
-    const originalTs =
-      tournament.finishedAt ?? tournament.updatedAt ?? tournament.createdAt ?? Date.now();
+    let deletedInSupabase = false;
     try {
-      await fetch(`${baseUrl}/rest/v1/tournaments?on_conflict=id`, {
-        method: 'POST',
-        headers: {
-          apikey: supabaseConfig.anonKey,
-          Authorization: `Bearer ${supabaseConfig.anonKey}`,
-          'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates,return=minimal',
-        },
-        body: JSON.stringify({
-          id: tournament.id,
-          public_token: tournament.publicToken ?? null,
-          public_status: 'encerrado',
-          data: {
-            ...stripSensitiveFields(tournament),
-            deletedAt: Date.now(),
+      const delRes = await fetch(
+        `${baseUrl}/rest/v1/tournaments?id=eq.${encodeURIComponent(tournament.id)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            apikey: supabaseConfig.anonKey,
+            Authorization: `Bearer ${supabaseConfig.anonKey}`,
+            Prefer: 'return=minimal',
           },
-          updated_at: new Date(originalTs).toISOString(),
-        }),
-      });
+        },
+      );
+      deletedInSupabase = delRes.ok;
     } catch {
       // Ignora falhas temporárias de rede
+    }
+
+    if (!deletedInSupabase) {
+      const originalTs =
+        tournament.finishedAt ?? tournament.updatedAt ?? tournament.createdAt ?? Date.now();
+      try {
+        await fetch(`${baseUrl}/rest/v1/tournaments?on_conflict=id`, {
+          method: 'POST',
+          headers: {
+            apikey: supabaseConfig.anonKey,
+            Authorization: `Bearer ${supabaseConfig.anonKey}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates,return=minimal',
+          },
+          body: JSON.stringify({
+            id: tournament.id,
+            public_token: tournament.publicToken ?? null,
+            public_status: 'encerrado',
+            data: {
+              ...stripSensitiveFields(tournament),
+              deletedAt: Date.now(),
+            },
+            updated_at: new Date(originalTs).toISOString(),
+          }),
+        });
+      } catch {
+        // Ignora falhas temporárias de rede
+      }
     }
   }
 }

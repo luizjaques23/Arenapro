@@ -93,9 +93,16 @@ describe('Futevôlei odd formats (7, 9, 11, 13 duplas) — hybrid double elimina
       expect(placed).toHaveLength(count);
       expect(new Set(placed).size).toBe(count);
 
-      // Minimum single opening folga: (count - 1) / 2 matches in R1, 1 team debuting in R2
+      // Opening round: 13 duplas uses 5 matches in R1, 3 chapéu teams, and 4 matches in R2;
+      // 7, 9, 11 use (count - 1) / 2 matches in R1 and 1 chapéu team.
       const round1 = matches.filter((m) => m.side === 'winners' && m.roundIndex === 0);
-      expect(round1).toHaveLength((count - 1) / 2);
+      const round2 = matches.filter((m) => m.side === 'winners' && m.roundIndex === 1);
+      if (count === 13) {
+        expect(round1).toHaveLength(5);
+        expect(round2).toHaveLength(4);
+      } else {
+        expect(round1).toHaveLength((count - 1) / 2);
+      }
       expect(round1.every((m) => m.teamAId && m.teamBId)).toBe(true);
     });
 

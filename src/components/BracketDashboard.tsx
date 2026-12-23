@@ -340,7 +340,7 @@ function DirectSecondRoundCard({
   bracketSize,
 }: {
   teams: Team[];
-  bracketSize: 12 | 14 | 15;
+  bracketSize: 12 | 13 | 14 | 15;
 }) {
   const entries: Array<{ code: string; team: Team | undefined; target: string }> =
     bracketSize === 12
@@ -350,12 +350,18 @@ function DirectSecondRoundCard({
           { code: 'D11', team: teams[10], target: '07' },
           { code: 'D12', team: teams[11], target: '08' },
         ]
-      : bracketSize === 14
+      : bracketSize === 13
         ? [
-            { code: 'D13 (1º Ranking)', team: teams[12], target: '07' },
-            { code: 'D14 (2º Ranking)', team: teams[13], target: '10' },
+            { code: 'D11', team: teams[10], target: '06' },
+            { code: 'D12', team: teams[11], target: '08' },
+            { code: 'D13', team: teams[12], target: '09' },
           ]
-        : [{ code: 'D1 (1º Ranking)', team: teams[0], target: '07' }];
+        : bracketSize === 14
+          ? [
+              { code: 'D13 (1º Ranking)', team: teams[12], target: '07' },
+              { code: 'D14 (2º Ranking)', team: teams[13], target: '10' },
+            ]
+          : [{ code: 'D1 (1º Ranking)', team: teams[0], target: '07' }];
 
   const validEntries = entries.filter(
     (item): item is { code: string; team: Team; target: string } => Boolean(item.team),
@@ -365,9 +371,11 @@ function DirectSecondRoundCard({
   const badgeText =
     bracketSize === 12
       ? 'Chapéu (D9 a D12)'
-      : bracketSize === 14
-        ? 'Chapéu (D13 e D14)'
-        : 'Chapéu (D1)';
+      : bracketSize === 13
+        ? 'Chapéu (3 duplas)'
+        : bracketSize === 14
+          ? 'Chapéu (D13 e D14)'
+          : 'Chapéu (D1)';
 
   return (
     <div className="rounded-xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-2.5 space-y-1.5">
@@ -423,7 +431,7 @@ function BracketSection({
   isFutevolei: boolean;
   readOnly?: boolean;
   reverseColumnsOnDesktop?: boolean;
-  directPassSize?: 12 | 14 | 15;
+  directPassSize?: 12 | 13 | 14 | 15;
   padTwoDigits?: boolean;
   allowCorrection?: boolean;
   seedCodeById?: Map<string, string>;
@@ -523,18 +531,21 @@ export function BracketDashboard({
   const bracket = tournament.bracket;
   const koc = tournament.kingOfCourt;
   const is12DoubleElim = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 12);
+  const is13Format = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 13);
   const is14Format = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 14);
   const is15Format = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 15);
   const is16Format = Boolean(bracket?.isHybridGraph && bracket?.bracketSize === 16);
   const isSequentialSeededLayout = is12DoubleElim || is14Format || is15Format;
   const hasSeedTags = isSequentialSeededLayout || is16Format;
-  const directPassSize: 12 | 14 | 15 | undefined = is12DoubleElim
+  const directPassSize: 12 | 13 | 14 | 15 | undefined = is12DoubleElim
     ? 12
-    : is14Format
-      ? 14
-      : is15Format
-        ? 15
-        : undefined;
+    : is13Format
+      ? 13
+      : is14Format
+        ? 14
+        : is15Format
+          ? 15
+          : undefined;
   const expectedEliminatedCount = is16Format
     ? 12
     : is14Format
@@ -1143,8 +1154,10 @@ export function BracketDashboard({
                 subtitle={
                   is12DoubleElim
                     ? 'D1 a D8 na 1ª Rodada • D9 a D12 entram na 2ª Rodada • 1ª derrota segue para a Repescagem'
-                    : is14Format
-                      ? 'D1 a D12 na 1ª Rodada • D13 e D14 entram na 2ª Rodada • 1ª derrota segue para a Repescagem'
+                    : is13Format
+                      ? '5 jogos na 1ª Rodada • 3 duplas no chapéu entrando na 2ª Rodada (4 jogos)'
+                      : is14Format
+                        ? 'D1 a D12 na 1ª Rodada • D13 e D14 entram na 2ª Rodada • 1ª derrota segue para a Repescagem'
                       : is15Format
                         ? '14 duplas na 1ª Rodada (01–06 e 6A) • D1 entra no Jogo 07 • 1ª derrota segue para a Repescagem'
                         : '1ª derrota transfere para a Repescagem'
